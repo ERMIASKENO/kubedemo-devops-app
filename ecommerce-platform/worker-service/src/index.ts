@@ -1,43 +1,58 @@
 
 import Queue from 'bull';
 import { Logger } from './utils/logger';
+
 import {
     processOrderConfirmationEmail,
     processPaymentEmail,
-    processShippingEmail
+    processShippingEmail,
 } from './jobs/email';
+
 import {
     processImageOptimization,
-    generateThumbnail
+    generateThumbnail,
 } from './jobs/images';
+
 import {
     processOrder,
-    updateInventory
+    updateInventory,
 } from './jobs/orders';
 
 const logger = new Logger('Worker');
 
+// Redis connection config, overridable via env
+const redisHost = process.env.REDIS_HOST || 'redis';
+const redisPort = parseInt(process.env.REDIS_PORT || '6379', 10);
+const redisPassword = process.env.REDIS_PASSWORD || undefined;
+
 // Initialize queues
 const emailQueue = new Queue('emails', {
     redis: {
-        host: process.env.REDIS_HOST || 'redis',
-        port: parseInt(process.env.REDIS_PORT || '6379'),
+        host: redisHost,
+        port: redisPort,
+        password: redisPassword,
     },
 });
 
 const imageQueue = new Queue('images', {
     redis: {
-        host: process.env.REDIS_HOST || 'redis',
-        port: parseInt(process.env.REDIS_PORT || '6379'),
+        host: redisHost,
+        port: redisPort,
+        password: redisPassword,
     },
 });
 
 const orderQueue = new Queue('orders', {
     redis: {
-        host: process.env.REDIS_HOST || 'redis',
-        port: parseInt(process.env.REDIS_PORT || '6379'),
+        host: redisHost,
+        port: redisPort,
+        password: redisPassword,
     },
 });
+
+// ----------------------
+// Register job processors
+// ----------------------
 
 // Email job processors
 emailQueue.process('order-confirmation', 5, processOrderConfirmationEmail);
@@ -52,34 +67,49 @@ imageQueue.process('thumbnail', 3, generateThumbnail);
 orderQueue.process('process-order', 2, processOrder);
 orderQueue.process('update-inventory', 5, updateInventory);
 
-// Event listeners
+// ----------------------
+// Event listeners (logs)
+// ----------------------
 emailQueue.on('completed', (job) => {
     logger.info(`Email job ${job.id} completed`);
 });
 emailQueue.on('failed', (job, err) => {
-    logger.error(`Email job ${job.id} failed:`, err);
+    logger.error(`Email job ${job?.id ?? 'unknown'} failed:`, err);
 });
 
 imageQueue.on('completed', (job) => {
     logger.info(`Image job ${job.id} completed`);
 });
 imageQueue.on('failed', (job, err) => {
-    logger.error(`Image job ${job.id} failed:`, err);
+    logger.error(`Image job ${job?.id ?? 'unknown'} failed:`, err);
 });
 
 orderQueue.on('completed', (job) => {
     logger.info(`Order job ${job.id} completed`);
 });
 orderQueue.on('failed', (job, err) => {
-    logger.error(`Order job ${job.id} failed:`, err);
+    logger.error(`Order job ${job?.id ?? 'unknown'} failed:`, err);
 });
 
+// ----------------------
 // Graceful shutdown
-process.on('SIGTERM', async () => {
-    logger.info('SIGTERM received, closing queues...');
-    await emailQueue.close();
-    await imageQueue.close();
-    await orderQueue.close();
-    process.exit(0);
-});
+// ----------------------
+async function shutdown(signal: string) {
+    try {
+        logger.info(`${signal} received, closing queues...`);
+        await Promise.allSettled([
+            emailQueue.close(),
+            imageQueue.close(),
+            orderQueue.close(),
+        ]);
+    } catch (e) {
+        logger.error('Error during shutdown:', e);
+    } finally {
+        process.exit(0);
+    }
+}
 
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
+logger.info('Worker service started, listening for jobs...');
