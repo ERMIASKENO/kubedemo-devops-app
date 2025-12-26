@@ -1,34 +1,19 @@
+import { Job } from 'bull';
 import { Logger } from '../utils/logger';
 
 const logger = new Logger('ImageJobs');
 
-export const processImageOptimization = async (job: any) => {
-    try {
-        const { imageId, imagePath } = job.data;
+export async function processImageOptimization(job: Job) {
+  const { imageUrl } = job.data || {};
+  logger.info(`Optimizing image: ${imageUrl}`);
+  // TODO: use sharp/imagemagick
+  await new Promise(res => setTimeout(res, 300));
+  return { status: 'optimized', imageUrl };
+}
 
-        logger.info(`Optimizing image ${imageId}`);
-
-        // Image optimization logic would go here
-        // Using sharp library for image processing
-
-        return { success: true, imageId };
-    } catch (error) {
-        logger.error('Image optimization failed:', error);
-        throw error;
-    }
-};
-
-export const generateThumbnail = async (job: any) => {
-    try {
-        const { imageId, imagePath, size = 200 } = job.data;
-
-        logger.info(`Generating thumbnail for image ${imageId}`);
-
-        // Thumbnail generation logic would go here
-
-        return { success: true, imageId };
-    } catch (error) {
-        logger.error('Thumbnail generation failed:', error);
-        throw error;
-    }
-};
+export async function generateThumbnail(job: Job) {
+  const { imageUrl, size = 128 } = job.data || {};
+  logger.info(`Generating thumbnail for ${imageUrl} at size ${size}px`);
+  await new Promise(res => setTimeout(res, 300));
+  return { status: 'thumbnail-generated', imageUrl, size };
+}

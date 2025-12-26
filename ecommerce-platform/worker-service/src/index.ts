@@ -1,3 +1,4 @@
+
 import Queue from 'bull';
 import { Logger } from './utils/logger';
 import {
@@ -55,7 +56,6 @@ orderQueue.process('update-inventory', 5, updateInventory);
 emailQueue.on('completed', (job) => {
     logger.info(`Email job ${job.id} completed`);
 });
-
 emailQueue.on('failed', (job, err) => {
     logger.error(`Email job ${job.id} failed:`, err);
 });
@@ -63,7 +63,6 @@ emailQueue.on('failed', (job, err) => {
 imageQueue.on('completed', (job) => {
     logger.info(`Image job ${job.id} completed`);
 });
-
 imageQueue.on('failed', (job, err) => {
     logger.error(`Image job ${job.id} failed:`, err);
 });
@@ -71,7 +70,6 @@ imageQueue.on('failed', (job, err) => {
 orderQueue.on('completed', (job) => {
     logger.info(`Order job ${job.id} completed`);
 });
-
 orderQueue.on('failed', (job, err) => {
     logger.error(`Order job ${job.id} failed:`, err);
 });
@@ -85,4 +83,3 @@ process.on('SIGTERM', async () => {
     process.exit(0);
 });
 
-logger.info('Worker service started and listening for jobs');
