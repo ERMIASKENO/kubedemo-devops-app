@@ -1,0 +1,62 @@
+name: Security Scan
+
+on:
+    push:
+        branches: [main, develop]
+    pull_request:
+        branches: [main, develop]
+    schedule:
+        - cron: "0 0 * * 0"
+
+jobs:
+    snyk-scan:
+        runs-on: ubuntu-latest
+        strategy:
+            matrix:
+                service: [frontend, api-server, admin-panel, worker-service]
+
+        steps:
+            - uses: actions/checkout@v3
+
+            - name: Run Snyk security scan
+              uses: snyk/actions/node@master
+              env:
+                  SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+              with:
+                  args: --severity-threshold=high --file=${{ matrix.service }}/package.json
+
+            - name: Upload results to GitHub Security tab
+              uses: github/codeql-action/upload-sarif@v2
+              if: always()
+              with:
+                  sarif_file: snyk.sarif
+
+    trivy-scan:
+        runs-on: ubuntu-latest
+        strategy:
+            matrix:
+                service: [frontend, api-server, admin-panel, worker-service]
+                image:
+                    [
+                        ecommerce-frontend,
+                        ecommerce-api-server,
+                        ecommerce-admin-panel,
+                        ecommerce-worker-service,
+                    ]
+
+        steps:
+            - uses: actions/checkout@v3
+
+            - name: Run Trivy vulnerability scanner
+              uses: aquasecurity/trivy-action@master
+              with:
+                  scan-type: "fs"
+                  scan-ref: "${{ matrix.service }}"
+                  format: "sarif"
+                  output: "trivy-results.sarif"
+
+            - name: Upload Trivy results to GitHub Security tab
+              uses: github/codeql-action/upload-sarif@v2
+              if: always()
+              with:
+                  sarif_file: trivy-results.sarif

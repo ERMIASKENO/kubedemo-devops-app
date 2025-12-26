@@ -1,0 +1,117 @@
+environment: prod
+replicaCount: 3
+
+postgresql:
+  auth:
+    password: CHANGE_THIS_IN_VAULT
+  primary:
+    persistence:
+      size: 100Gi
+  replica:
+    replicaCount: 2
+
+redis:
+  auth:
+    enabled: true
+    password: CHANGE_THIS_IN_VAULT
+  master:
+    persistence:
+      size: 20Gi
+  replica:
+    replicaCount: 1
+
+apiServer:
+  replicaCount: 3
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  autoscaling:
+    minReplicas: 3
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+  podDisruptionBudget:
+    minAvailable: 1
+
+frontend:
+  replicaCount: 3
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  autoscaling:
+    minReplicas: 3
+    maxReplicas: 8
+  podDisruptionBudget:
+    minAvailable: 2
+
+adminPanel:
+  replicaCount: 3
+  autoscaling:
+    minReplicas: 3
+    maxReplicas: 8
+  podDisruptionBudget:
+    minAvailable: 2
+
+workerService:
+  replicaCount: 5
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+  autoscaling:
+    minReplicas: 5
+    maxReplicas: 15
+  podDisruptionBudget:
+    minAvailable: 3
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/rate-limit: "100"
+  hosts:
+    - host: ecommerce.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+    - host: admin.ecommerce.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: ecommerce-tls
+      hosts:
+        - ecommerce.example.com
+        - admin.ecommerce.example.com
+
+monitoring:
+  enabled: true
+  prometheus:
+    enabled: true
+    retention: 30d
+  grafana:
+    enabled: true
+
+logging:
+  enabled: true
+  elk:
+    enabled: true
+  loki:
+    enabled: false
+
+backups:
+  enabled: true
+  velero:
+    enabled: true
+    schedule: "0 2 * * *"

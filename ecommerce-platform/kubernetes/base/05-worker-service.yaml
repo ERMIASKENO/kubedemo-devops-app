@@ -1,0 +1,204 @@
+---
+# Worker Service ConfigMap
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: worker-service-config
+  namespace: default
+data:
+  NODE_ENV: "production"
+  LOG_LEVEL: "info"
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
+
+---
+# Worker Service Secret
+apiVersion: v1
+kind: Secret
+metadata:
+  name: worker-service-secret
+  namespace: default
+type: Opaque
+stringData:
+  DATABASE_URL: "postgresql://ecommerce:ecommerce123@postgres:5432/ecommerce_db"
+  REDIS_URL: "redis://redis:6379"
+  MAIL_HOST: "smtp.example.com"
+  MAIL_PORT: "587"
+  MAIL_USER: "mail@example.com"
+  MAIL_PASS: "password"
+  MAIL_FROM: "noreply@ecommerce.com"
+
+---
+# Worker Service Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker-service
+  namespace: default
+  labels:
+    app: worker-service
+    tier: worker
+    version: v1
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: worker-service
+  template:
+    metadata:
+      labels:
+        app: worker-service
+        tier: worker
+    spec:
+      serviceAccountName: worker-service
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+        - name: worker-service
+          image: ecommerce-worker-service:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: NODE_ENV
+              valueFrom:
+                configMapKeyRef:
+                  name: worker-service-config
+                  key: NODE_ENV
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: worker-service-config
+                  key: LOG_LEVEL
+            - name: REDIS_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: worker-service-config
+                  key: REDIS_HOST
+            - name: REDIS_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: worker-service-config
+                  key: REDIS_PORT
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: worker-service-secret
+                  key: DATABASE_URL
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: worker-service-secret
+                  key: REDIS_URL
+            - name: MAIL_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: worker-service-secret
+                  key: MAIL_HOST
+            - name: MAIL_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: worker-service-secret
+                  key: MAIL_PORT
+            - name: MAIL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: worker-service-secret
+                  key: MAIL_USER
+            - name: MAIL_PASS
+              valueFrom:
+                secretKeyRef:
+                  name: worker-service-secret
+                  key: MAIL_PASS
+            - name: MAIL_FROM
+              valueFrom:
+                secretKeyRef:
+                  name: worker-service-secret
+                  key: MAIL_FROM
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "500m"
+            limits:
+              memory: "1Gi"
+              cpu: "1000m"
+          livenessProbe:
+            exec:
+              command:
+                - node
+                - -e
+                - "require('redis').createClient({host: 'redis', port: 6379}).connect().then(() => process.exit(0)).catch(() => process.exit(1))"
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command:
+                - node
+                - -e
+                - "require('redis').createClient({host: 'redis', port: 6379}).connect().then(() => process.exit(0)).catch(() => process.exit(1))"
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 2
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop:
+                - ALL
+
+---
+# Worker Service ServiceAccount
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: worker-service
+  namespace: default
+
+---
+# Worker Service HorizontalPodAutoscaler
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: worker-service-hpa
+  namespace: default
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: worker-service
+  minReplicas: 3
+  maxReplicas: 15
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 75
+
+---
+# PodDisruptionBudget for Worker Service
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: worker-service-pdb
+  namespace: default
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: worker-service

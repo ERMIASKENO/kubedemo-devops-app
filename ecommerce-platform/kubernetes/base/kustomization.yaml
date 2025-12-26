@@ -1,0 +1,37 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+metadata:
+  name: ecommerce-base
+
+namespace: default
+
+resources:
+  - 01-databases.yaml
+  - 02-api-server.yaml
+  - 03-frontend.yaml
+  - 04-admin-panel.yaml
+  - 05-worker-service.yaml
+  - 06-networking-rbac.yaml
+
+commonLabels:
+  app.kubernetes.io/name: ecommerce-platform
+  app.kubernetes.io/instance: production
+  app.kubernetes.io/managed-by: kustomize
+
+commonAnnotations:
+  app.kubernetes.io/documentation: "https://github.com/your-org/ecommerce-platform"
+
+images:
+  - name: ecommerce-frontend
+    newName: your-registry/ecommerce-frontend
+    newTag: latest
+  - name: ecommerce-api-server
+    newName: your-registry/ecommerce-api-server
+    newTag: latest
+  - name: ecommerce-admin-panel
+    newName: your-registry/ecommerce-admin-panel
+    newTag: latest
+  - name: ecommerce-worker-service
+    newName: your-registry/ecommerce-worker-service
+    newTag: latest

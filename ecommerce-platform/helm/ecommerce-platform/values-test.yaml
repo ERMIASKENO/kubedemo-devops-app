@@ -1,0 +1,48 @@
+environment: test
+replicaCount: 2
+
+postgresql:
+  auth:
+    password: test-secure-password
+  primary:
+    persistence:
+      size: 10Gi
+  replica:
+    replicaCount: 1
+
+redis:
+  master:
+    persistence:
+      size: 5Gi
+
+apiServer:
+  replicaCount: 2
+  autoscaling:
+    minReplicas: 2
+    maxReplicas: 5
+
+frontend:
+  replicaCount: 2
+  autoscaling:
+    minReplicas: 2
+    maxReplicas: 3
+
+adminPanel:
+  replicaCount: 2
+  autoscaling:
+    minReplicas: 2
+    maxReplicas: 3
+
+workerService:
+  replicaCount: 2
+  autoscaling:
+    minReplicas: 2
+    maxReplicas: 5
+
+ingress:
+  enabled: true
+  hosts:
+    - host: test-ecommerce.example.com
+      paths:
+        - path: /
+          pathType: Prefix

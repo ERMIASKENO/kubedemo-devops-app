@@ -1,0 +1,113 @@
+version: "3.9"
+
+services:
+  # Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: ecommerce-db
+    environment:
+      POSTGRES_USER: ecommerce
+      POSTGRES_PASSWORD: ecommerce123
+      POSTGRES_DB: ecommerce_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ecommerce"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis (for caching & jobs)
+  redis:
+    image: redis:7-alpine
+    container_name: ecommerce-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # API Server
+  api-server:
+    build:
+      context: ./api-server
+      dockerfile: Dockerfile
+      target: production
+    container_name: ecommerce-api
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://ecommerce:ecommerce123@postgres:5432/ecommerce_db
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: your-secret-key-change-in-prod
+      PORT: 3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./api-server/src:/app/src
+
+  # Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: production
+    container_name: ecommerce-frontend
+    ports:
+      - "3001:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3000
+      NODE_ENV: development
+    depends_on:
+      - api-server
+    volumes:
+      - ./frontend/src:/app/src
+
+  # Admin Panel
+  admin-panel:
+    build:
+      context: ./admin-panel
+      dockerfile: Dockerfile
+      target: production
+    container_name: ecommerce-admin
+    ports:
+      - "3002:3000"
+    environment:
+      REACT_APP_API_URL: http://localhost:3000
+      NODE_ENV: development
+    depends_on:
+      - api-server
+    volumes:
+      - ./admin-panel/src:/app/src
+
+  # Worker Service
+  worker-service:
+    build:
+      context: ./worker-service
+      dockerfile: Dockerfile
+      target: production
+    container_name: ecommerce-worker
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://ecommerce:ecommerce123@postgres:5432/ecommerce_db
+      REDIS_URL: redis://redis:6379
+      MAIL_HOST: smtp.example.com
+      MAIL_PORT: 587
+      MAIL_USER: mail@example.com
+      MAIL_PASS: password
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

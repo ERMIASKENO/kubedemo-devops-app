@@ -1,0 +1,33 @@
+{
+    "name": "ecommerce-worker-service",
+    "version": "1.0.0",
+    "description": "E-Commerce Worker Service - Background Jobs",
+    "main": "src/index.ts",
+    "scripts": {
+        "dev": "ts-node-dev src/index.ts",
+        "build": "tsc",
+        "start": "node dist/index.js",
+        "lint": "eslint src/",
+        "test": "jest"
+    },
+    "dependencies": {
+        "@prisma/client": "^5.0.0",
+        "bull": "^4.11.0",
+        "redis": "^4.6.0",
+        "dotenv": "^16.3.1",
+        "nodemailer": "^6.9.6",
+        "winston": "^3.11.0",
+        "sharp": "^0.32.0",
+        "stripe": "^14.0.0"
+    },
+    "devDependencies": {
+        "typescript": "^5.2.0",
+        "@types/node": "^20.8.0",
+        "@types/nodemailer": "^6.4.14",
+        "ts-node": "^10.9.1",
+        "ts-node-dev": "^2.0.0",
+        "jest": "^29.7.0",
+        "ts-jest": "^29.1.1",
+        "prisma": "^5.0.0"
+    }
+}

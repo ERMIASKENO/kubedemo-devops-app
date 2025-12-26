@@ -1,0 +1,108 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: ecommerce-test
+
+bases:
+  - ../../base
+
+namePrefix: test-
+
+commonLabels:
+  environment: testing
+  app.kubernetes.io/version: test
+
+commonAnnotations:
+  description: "Test environment - 2 replicas, medium resources, staging config"
+  environment: test
+
+replicas:
+  - name: api-server
+    count: 2
+  - name: frontend
+    count: 2
+  - name: admin-panel
+    count: 2
+  - name: worker-service
+    count: 2
+
+configMapGenerator:
+  - name: api-server-config
+    behavior: merge
+    literals:
+      - LOG_LEVEL=info
+      - NODE_ENV=test
+
+  - name: frontend-config
+    behavior: merge
+    literals:
+      - NODE_ENV=test
+
+  - name: admin-panel-config
+    behavior: merge
+    literals:
+      - NODE_ENV=test
+
+  - name: worker-service-config
+    behavior: merge
+    literals:
+      - LOG_LEVEL=info
+
+secretGenerator:
+  - name: api-server-secret
+    behavior: merge
+    literals:
+      - JWT_SECRET=test-secret-key-change-before-prod
+
+patches:
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: api-server
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/memory
+        value: 256Mi
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/requests/cpu
+        value: 250m
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/memory
+        value: 512Mi
+      - op: replace
+        path: /spec/template/spec/containers/0/resources/limits/cpu
+        value: 500m
+
+  - target:
+      group: autoscaling
+      version: v2
+      kind: HorizontalPodAutoscaler
+      name: api-server-hpa
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 2
+      - op: replace
+        path: /spec/maxReplicas
+        value: 5
+
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: worker-service
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 2
+
+images:
+  - name: ecommerce-api-server
+    newTag: test
+  - name: ecommerce-frontend
+    newTag: test
+  - name: ecommerce-admin-panel
+    newTag: test
+  - name: ecommerce-worker-service
+    newTag: test

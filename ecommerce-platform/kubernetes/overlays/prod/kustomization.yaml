@@ -1,0 +1,138 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: ecommerce-prod
+
+bases:
+  - ../../base
+
+namePrefix: prod-
+
+commonLabels:
+  environment: production
+  app.kubernetes.io/version: prod
+
+commonAnnotations:
+  description: "Production environment - 3+ replicas, full resources, HA enabled"
+  environment: prod
+  backup.velero.io/backup: "true"
+
+replicas:
+  - name: api-server
+    count: 3
+  - name: frontend
+    count: 3
+  - name: admin-panel
+    count: 3
+  - name: worker-service
+    count: 5
+
+configMapGenerator:
+  - name: api-server-config
+    behavior: merge
+    literals:
+      - LOG_LEVEL=warn
+      - NODE_ENV=production
+
+  - name: frontend-config
+    behavior: merge
+    literals:
+      - NODE_ENV=production
+
+  - name: admin-panel-config
+    behavior: merge
+    literals:
+      - NODE_ENV=production
+
+  - name: worker-service-config
+    behavior: merge
+    literals:
+      - LOG_LEVEL=warn
+
+secretGenerator:
+  - name: api-server-secret
+    behavior: merge
+    literals:
+      - JWT_SECRET=CHANGE_THIS_TO_REAL_SECRET_IN_VAULT
+
+  - name: worker-service-secret
+    behavior: merge
+    literals:
+      - MAIL_HOST=smtp.sendgrid.net
+      - MAIL_PORT="587"
+      - MAIL_USER=apikey
+      - MAIL_PASS=SG_API_KEY_HERE
+
+patches:
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: api-server
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 3
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Always
+      - op: replace
+        path: /spec/template/spec/affinity
+        value:
+          podAntiAffinity:
+            preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchExpressions:
+                  - key: app
+                    operator: In
+                    values:
+                    - api-server
+                topologyKey: kubernetes.io/hostname
+
+  - target:
+      group: autoscaling
+      version: v2
+      kind: HorizontalPodAutoscaler
+      name: api-server-hpa
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 3
+      - op: replace
+        path: /spec/maxReplicas
+        value: 10
+
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      name: worker-service
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 5
+
+  - target:
+      group: autoscaling
+      version: v2
+      kind: HorizontalPodAutoscaler
+      name: worker-service-hpa
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 5
+      - op: replace
+        path: /spec/maxReplicas
+        value: 15
+
+images:
+  - name: ecommerce-api-server
+    newTag: "1.0.0"
+  - name: ecommerce-frontend
+    newTag: "1.0.0"
+  - name: ecommerce-admin-panel
+    newTag: "1.0.0"
+  - name: ecommerce-worker-service
+    newTag: "1.0.0"
