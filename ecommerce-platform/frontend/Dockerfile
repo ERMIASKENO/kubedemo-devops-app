@@ -1,28 +1,33 @@
-FROM node:18-alpine AS dependencies
-WORKDIR /app
-COPY package*.json ./
-RUN npm ci
-
 FROM node:18-alpine AS builder
 WORKDIR /app
-COPY --from=dependencies /app/node_modules ./node_modules
+
+# optional build deps for native modules
+RUN apk add --no-cache python3 make g++ git
+
+# copy package files first for dependency layer caching
+COPY package*.json ./
+
+# install deps (use lockfile if present)
+RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+# copy source and build
 COPY . .
 RUN npm run build
 
-FROM node:18-alpine AS production
+# remove dev deps to keep node_modules small
+RUN npm prune --production || true
+
+FROM node:18-alpine AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
-ENV NEXT_TELEMETRY_DISABLED=1
 
-COPY package*.json ./
-RUN npm ci --only=production
-
+# copy runtime artifacts and production deps
+COPY --from=builder /app/package*.json ./
+COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/.next ./.next
 COPY --from=builder /app/public ./public
-COPY --from=builder /app/next.config.js ./
+COPY --from=builder /app/next.config.js ./next.config.js
 
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD node -e "require('http').get('http://localhost:3000/api/health', (r) => {if (r.statusCode !== 200) throw new Error(r.statusCode)})"
-
+# use your start script (next start) defined in package.json
 CMD ["npm", "start"]
