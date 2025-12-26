@@ -1,0 +1,156 @@
+trigger: none
+  # branches:
+  #   include:
+  #     - main
+
+variables:
+    IMAGE_TAG: "$(Build.BuildId)"
+    ACR_NAME: "ermidemoacr"
+    ACR_LOGIN_SERVER: "ermidemoacr.azurecr.io"
+    AZURE_SUBSCRIPTION: "contenrized_demo_app_svc" # replace with your service connection name
+    SSH_SERVICE_CONNECTION: "master_node_azuredevops_ssh_svc" # set to your Azure DevOps SSH se
+    REMOTE_USER: "kubeadmin" # remote VM user
+    REMOTE_PATH: "~/kubedemodevops" # target path on master node where manifests will be copied'
+
+stages:
+  - stage: Build
+    displayName: Build and Push Images
+    jobs:
+      - job: BuildPush
+        displayName: Build & Push
+        pool:
+          vmImage: 'ubuntu-latest'
+        steps:
+          - checkout: self
+            fetchDepth: 1
+
+          - task: AzureCLI@2
+            displayName: Login to ACR and build/push images
+            inputs:
+              azureSubscription: $(AZURE_SUBSCRIPTION)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                set -euo pipefail
+                echo "Logging into ACR: $(ACR_NAME)"
+                az acr login -n "$(ACR_NAME)"
+
+                echo "Building images with tag ${IMAGE_TAG}"
+                docker build -t "${ACR_LOGIN_SERVER}/ecommerce/frontend:${IMAGE_TAG}" ecommerce-platform/frontend
+                docker build -t "${ACR_LOGIN_SERVER}/ecommerce/api:${IMAGE_TAG}" ecommerce-platform/api-server
+                docker build -t "${ACR_LOGIN_SERVER}/ecommerce/worker-service:${IMAGE_TAG}" ecommerce-platform/worker-service
+                docker build -t "${ACR_LOGIN_SERVER}/ecommerce/admin-panel:${IMAGE_TAG}" ecommerce-platform/admin-panel
+
+                echo "Pushing images"
+                docker push "${ACR_LOGIN_SERVER}/ecommerce/frontend:${IMAGE_TAG}"
+                docker push "${ACR_LOGIN_SERVER}/ecommerce/api:${IMAGE_TAG}"
+                docker push "${ACR_LOGIN_SERVER}/ecommerce/worker-service:${IMAGE_TAG}"
+                docker push "${ACR_LOGIN_SERVER}/ecommerce/admin-panel:${IMAGE_TAG}"
+
+  - stage: Deploy_Dev
+    displayName: Deploy to Dev (kubeadm cluster)
+    dependsOn: Build
+    jobs:
+      - job: DeployDev
+        displayName: Copy manifests and deploy to master node
+        pool:
+          vmImage: 'ubuntu-latest'
+        steps:
+          - checkout: self
+
+          - task: CopyFilesOverSSH@0
+            displayName: Copy k8s manifests to master node
+            inputs:
+              sshEndpoint: $(SSH_SERVICE_CONNECTION)
+              sourceFolder: 'ecommerce-platform/kubernetes'
+              contents: '**'
+              targetFolder: '$(REMOTE_PATH)'
+
+          - task: SSH@0
+            displayName: Configure images and apply DEV overlay on master
+            inputs:
+              sshEndpoint: $(SSH_SERVICE_CONNECTION)
+              runOptions: 'inline'
+              inline: |
+                set -euo pipefail
+                cd $(REMOTE_PATH)
+                kustomize edit set image ecommerce/frontend=${ACR_LOGIN_SERVER}/ecommerce/frontend:${IMAGE_TAG} || true
+                kustomize edit set image ecommerce/api=${ACR_LOGIN_SERVER}/ecommerce/api:${IMAGE_TAG} || true
+                kustomize edit set image ecommerce/worker-service=${ACR_LOGIN_SERVER}/ecommerce/worker-service:${IMAGE_TAG} || true
+                kustomize edit set image ecommerce/admin-panel=${ACR_LOGIN_SERVER}/ecommerce/admin-panel:${IMAGE_TAG} || true
+
+                kubectl apply -k overlays/dev
+                kubectl rollout status deploy/frontend -n ecom-dev --timeout=120s || true
+                kubectl rollout status deploy/api-server -n ecom-dev --timeout=120s || true
+                kubectl rollout status deploy/worker-service -n ecom-dev --timeout=120s || true
+                kubectl rollout status deploy/admin-panel -n ecom-dev --timeout=120s || true
+
+  - stage: Deploy_Test
+    displayName: Deploy to Test
+    dependsOn: Deploy_Dev
+    condition: succeeded()
+    jobs:
+      - job: DeployTest
+        displayName: Deploy to Test
+        pool:
+          vmImage: 'ubuntu-latest'
+        steps:
+          - checkout: self
+
+          - task: CopyFilesOverSSH@0
+            displayName: Copy k8s manifests to master node (test)
+            inputs:
+              sshEndpoint: $(SSH_SERVICE_CONNECTION)
+              sourceFolder: 'ecommerce-platform/kubernetes'
+              contents: '**'
+              targetFolder: '$(REMOTE_PATH)'
+
+          - task: SSH@0
+            displayName: Apply TEST overlay on master
+            inputs:
+              sshEndpoint: $(SSH_SERVICE_CONNECTION)
+              runOptions: 'inline'
+              inline: |
+                set -euo pipefail
+                cd $(REMOTE_PATH)
+                kustomize edit set image ecommerce/frontend=${ACR_LOGIN_SERVER}/ecommerce/frontend:${IMAGE_TAG} || true
+                kustomize edit set image ecommerce/api=${ACR_LOGIN_SERVER}/ecommerce/api:${IMAGE_TAG} || true
+                kustomize edit set image ecommerce/worker-service=${ACR_LOGIN_SERVER}/ecommerce/worker-service:${IMAGE_TAG} || true
+                kustomize edit set image ecommerce/admin-panel=${ACR_LOGIN_SERVER}/ecommerce/admin-panel:${IMAGE_TAG} || true
+
+                kubectl apply -k overlays/test
+
+  - stage: Deploy_Prod
+    displayName: Deploy to Prod
+    dependsOn: Deploy_Test
+    condition: succeeded()
+    jobs:
+      - job: DeployProd
+        displayName: Deploy to Prod
+        pool:
+          vmImage: 'ubuntu-latest'
+        steps:
+          - checkout: self
+
+          - task: CopyFilesOverSSH@0
+            displayName: Copy k8s manifests to master node (prod)
+            inputs:
+              sshEndpoint: $(SSH_SERVICE_CONNECTION)
+              sourceFolder: 'ecommerce-platform/kubernetes'
+              contents: '**'
+              targetFolder: '$(REMOTE_PATH)'
+
+          - task: SSH@0
+            displayName: Apply PROD overlay on master
+            inputs:
+              sshEndpoint: $(SSH_SERVICE_CONNECTION)
+              runOptions: 'inline'
+              inline: |
+                set -euo pipefail
+                cd $(REMOTE_PATH)
+                kustomize edit set image ecommerce/frontend=${ACR_LOGIN_SERVER}/ecommerce/frontend:${IMAGE_TAG} || true
+                kustomize edit set image ecommerce/api=${ACR_LOGIN_SERVER}/ecommerce/api:${IMAGE_TAG} || true
+                kustomize edit set image ecommerce/worker-service=${ACR_LOGIN_SERVER}/ecommerce/worker-service:${IMAGE_TAG} || true
+                kustomize edit set image ecommerce/admin-panel=${ACR_LOGIN_SERVER}/ecommerce/admin-panel:${IMAGE_TAG} || true
+
+                kubectl apply -k overlays/prod
