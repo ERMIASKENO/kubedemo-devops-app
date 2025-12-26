@@ -1,20 +1,20 @@
 {
     "compilerOptions": {
-        "target": "ES2020",
-        "module": "commonjs",
+        "target": "ES2020", // Good: modern JS features (async/await, optional chaining)
+        "module": "commonjs", // Matches Node.js CJS runtime (and your imports)
         "lib": [
             "ES2020"
-        ],
-        "outDir": "./dist",
-        "rootDir": "./src",
-        "strict": true,
-        "esModuleInterop": true,
-        "skipLibCheck": true,
-        "forceConsistentCasingInFileNames": true,
-        "resolveJsonModule": true,
-        "declaration": true,
-        "declarationMap": true,
-        "sourceMap": true
+        ], // Fine for server-side. No DOM needed.
+        "outDir": "./dist", // Compiled JS and maps go here
+        "rootDir": "./src", // Enforces clean build from /src
+        "strict": true, // Good: enables strict typing
+        "esModuleInterop": true, // Needed for `import Queue from 'bull'`
+        "skipLibCheck": true, // Speeds up builds; fine for most
+        "forceConsistentCasingInFileNames": true, // Avoids Windows/macOS case issues
+        "resolveJsonModule": true, // Lets you import JSON modules
+        "declaration": true, // Emits `.d.ts` files (useful if you publish as a package)
+        "declarationMap": true, // Source maps for `.d.ts` (nice for debugging)
+        "sourceMap": true // Generates `.js.map` for debugging
     },
     "include": [
         "src/**/*"
@@ -23,4 +23,3 @@
         "node_modules",
         "dist"
     ]
-}
