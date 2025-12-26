@@ -1,16 +1,16 @@
 trigger:
   branches:
- include:
+  include:
 - main
 
 variables:
     IMAGE_TAG: "$(Build.BuildId)"
     ACR_NAME: "ermidemoacr"
     ACR_LOGIN_SERVER: "ermidemoacr.azurecr.io"
-    AZURE_SUBSCRIPTION: "azureServiceConnection" # replace with your service connection name
-    SSH_SERVICE_CONNECTION: "kubemaster-ssh" # set to your Azure DevOps SSH service connection
-    REMOTE_USER: "azureuser" # remote VM user
-    REMOTE_PATH: "/home/azureuser/kubedemo" # target path on master node where manifests will be copied
+    AZURE_SUBSCRIPTION: "ermias_kube_devops" # replace with your service connection name
+    SSH_SERVICE_CONNECTION: "kubemasterssh_svc" # set to your Azure DevOps SSH service connection
+    REMOTE_USER: "kubeadmin" # remote VM user
+    REMOTE_PATH: "~/kubedemodevops" # target path on master node where manifests will be copied
 
 stages:
     - stage: Build
