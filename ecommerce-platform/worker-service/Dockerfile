@@ -13,18 +13,13 @@ FROM node:18-alpine AS production
 WORKDIR /app
 ENV NODE_ENV=production
 
-RUN apk add --no-cache \
-    libvips-dev \
-    python3 \
-    make \
-    g++
+# remove libvips-dev - use only necessary packages
+RUN apk add --no-cache python3 make g++
 
 COPY package*.json ./
-RUN npm ci --only=production
+RUN npm ci --omit=dev
 
 COPY --from=builder /app/dist ./dist
 
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD node -e "require('http').get('http://localhost:3001/health', (r) => {if (r.statusCode !== 200) throw new Error(r.statusCode)})"
-
+EXPOSE 3000
 CMD ["node", "dist/index.js"]
