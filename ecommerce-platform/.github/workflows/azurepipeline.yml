@@ -7,8 +7,8 @@ variables:
     IMAGE_TAG: "$(Build.BuildId)"
     ACR_NAME: "ermidemoacr"
     ACR_LOGIN_SERVER: "ermidemoacr.azurecr.io"
-    AZURE_SUBSCRIPTION: "ermias_kube_devops" # replace with your service connection name
-    SSH_SERVICE_CONNECTION: "kubemasterssh_svc" # set to your Azure DevOps SSH service connection
+    AZURE_SUBSCRIPTION: "kube_demo_app_svc" # replace with your service connection name
+    SSH_SERVICE_CONNECTION: "master_node_ssh-svc" # set to your Azure DevOps SSH service connection
     REMOTE_USER: "kubeadmin" # remote VM user
     REMOTE_PATH: "~/kubedemodevops" # target path on master node where manifests will be copied
 
