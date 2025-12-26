@@ -5,9 +5,21 @@ RUN npm ci
 
 FROM node:18-alpine AS builder
 WORKDIR /app
-COPY --from=dependencies /app/node_modules ./node_modules
+
+RUN apk add --no-cache python3 make g++ git
+
+COPY package*.json ./
+RUN if [ -f package-lock.json ]; then npm ci --no-optional --production=false; else npm install --no-optional --production=false; fi
+
 COPY . .
-RUN npm run build
+
+RUN if [ -d "./pages" ] || [ -d "./app" ] || [ -d "./src/pages" ] || [ -d "./src/app" ]; then \
+    npm run build; \
+    else \
+    echo "ERROR: No Next.js 'pages' or 'app' directory found in frontend." >&2; exit 1; \
+    fi
+
+RUN npm prune --production || true
 
 FROM node:18-alpine AS production
 WORKDIR /app
