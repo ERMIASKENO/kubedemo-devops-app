@@ -1,32 +1,47 @@
-FROM node:18-alpine AS builder
-WORKDIR /app
+# Pin specific version for stability
+# Use slim for reduced image size
+FROM node:19.6-bullseye-slim AS base
 
-RUN apk add --no-cache python3 make g++ git
+# Specify working directory other than /
+WORKDIR /usr/src/app
 
-# dependency layer
+# Copy only files required to install
+# dependencies (better layer caching)
 COPY package*.json ./
 
-# debug: show package files and contents before install
-RUN ls -la && cat package.json || true
+FROM base as dev
 
-# install deps (use lockfile if present) with verbose logging
-RUN if [ -f package-lock.json ]; then npm ci --verbose; else npm install --verbose; fi
+RUN --mount=type=cache,target=/usr/src/app/.npm \
+  npm set cache /usr/src/app/.npm && \
+  npm install
 
-# copy sources and build (ensure Next.js pages/app exist)
 COPY . .
-RUN if [ -d "./pages" ] || [ -d "./app" ] || [ -d "./src/pages" ] || [ -d "./src/app" ]; then npm run build; else echo "ERROR: no Next.js pages/app dir" >&2; exit 1; fi
 
-RUN npm prune --production || true
+CMD ["npm", "run", "dev"]
 
-FROM node:18-alpine AS runtime
-WORKDIR /app
-ENV NODE_ENV=production
+FROM base as production
 
-COPY --from=builder /app/package*.json ./
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/next.config.js ./next.config.js
+# Set NODE_ENV
+ENV NODE_ENV production
 
+# Install only production dependencies
+# Use cache mount to speed up install of existing dependencies
+RUN --mount=type=cache,target=/usr/src/app/.npm \
+  npm set cache /usr/src/app/.npm && \
+  npm ci --only=production
+
+# Use non-root user
+# Use --chown on COPY commands to set file permissions
+USER node
+
+# Copy the healthcheck script
+COPY --chown=node:node ./healthcheck/ .
+
+# Copy remaining source code AFTER installing dependencies. 
+# Again, copy only the necessary files
+COPY --chown=node:node ./src/ .
+
+# Indicate expected port
 EXPOSE 3000
-CMD ["npm", "start"]
+
+CMD [ "node", "index.js" ]
