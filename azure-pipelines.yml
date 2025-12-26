@@ -32,8 +32,7 @@ stages:
               scriptLocation: inlineScript
               inlineScript: |
                 Write-Host "Logging into ACR: $(ACR_NAME)"
-                az login
-                az acr login --name ermidemoacr
+                az acr login -n "$(ACR_NAME)"
 
                 Write-Host "Building images with tag $(IMAGE_TAG)"
                 docker build -t "$(ACR_LOGIN_SERVER)/ecommerce/frontend:$(IMAGE_TAG)" services/frontend
