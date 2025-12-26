@@ -1,7 +1,7 @@
-trigger: none
-  # branches:
-  #   include:
-  #     - main
+trigger:
+ branches:
+  include:
+  - main
 
 variables:
     IMAGE_TAG: "$(Build.BuildId)"
