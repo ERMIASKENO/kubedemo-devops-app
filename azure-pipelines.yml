@@ -19,7 +19,7 @@ stages:
       - job: BuildPush
         displayName: Build & Push
         pool:
-          name: 'selfhosted'
+          vmImage: 'ubuntu-latest'
         steps:
           - checkout: self
             fetchDepth: 1
@@ -28,18 +28,19 @@ stages:
             displayName: Login to ACR and build/push images
             inputs:
               azureSubscription: $(AZURE_SUBSCRIPTION)
-              scriptType: ps
+              scriptType: bash
               scriptLocation: inlineScript
               inlineScript: |
-                Write-Host "Logging into ACR: $(ACR_NAME)"
+                set -euo pipefail
+                echo "Logging into ACR: $(ACR_NAME)"
                 az acr login -n "$(ACR_NAME)"
 
-                Write-Host "Building images with tag $(IMAGE_TAG)"
+                echo "Building images with tag $(IMAGE_TAG)"
                 docker build -t "$(ACR_LOGIN_SERVER)/ecommerce/frontend:$(IMAGE_TAG)" services/frontend
                 docker build -t "$(ACR_LOGIN_SERVER)/ecommerce/api:$(IMAGE_TAG)" services/api
                 docker build -t "$(ACR_LOGIN_SERVER)/ecommerce/orders-service:$(IMAGE_TAG)" services/orders-service
 
-                Write-Host "Pushing images"
+                echo "Pushing images"
                 docker push "$(ACR_LOGIN_SERVER)/ecommerce/frontend:$(IMAGE_TAG)"
                 docker push "$(ACR_LOGIN_SERVER)/ecommerce/api:$(IMAGE_TAG)"
                 docker push "$(ACR_LOGIN_SERVER)/ecommerce/orders-service:$(IMAGE_TAG)"
