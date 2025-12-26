@@ -5,16 +5,25 @@ RUN npm ci
 
 FROM node:18-alpine AS builder
 WORKDIR /app
-COPY --from=dependencies /app/node_modules ./node_modules
+
+COPY package*.json ./
+RUN npm ci
+
 COPY . .
 RUN npm run build
 
-FROM nginx:alpine AS production
-COPY --from=builder /app/dist /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+FROM node:18-alpine AS production
+WORKDIR /app
+ENV NODE_ENV=production
+
+# remove libvips-dev - use only necessary packages
+RUN apk add --no-cache python3 make g++
+
+COPY package*.json ./
+RUN npm ci --omit=dev
+
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/public ./public
 
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://localhost:3000/ || exit 1
-
-CMD ["nginx", "-g", "daemon off;"]
+CMD ["npm", "start"]
