@@ -1,25 +1,32 @@
-FROM node:18-alpine AS dependencies
+
+# --- Dependencies stage: install all deps (including dev) for building ---
+FROM node:20-alpine AS deps
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 
-FROM node:18-alpine AS builder
+# --- Builder stage: compile TypeScript to dist ---
+FROM node:20-alpine AS builder
 WORKDIR /app
-COPY --from=dependencies /app/node_modules ./node_modules
-COPY . .
+COPY --from=deps /app/node_modules ./node_modules
+COPY tsconfig.json ./tsconfig.json
+COPY src ./src
 RUN npm run build
 
-FROM node:18-alpine AS production
+# --- Production stage: only runtime deps + compiled JS ---
+FROM node:20-alpine AS production
 WORKDIR /app
 ENV NODE_ENV=production
 
-# remove libvips-dev - use only necessary packages
-RUN apk add --no-cache python3 make g++
-
+# Install only production dependencies
 COPY package*.json ./
 RUN npm ci --omit=dev
 
+# Copy compiled output
 COPY --from=builder /app/dist ./dist
 
-EXPOSE 3000
+# Security: run as non-root user
+USER node
+
+# No ports to expose for a worker
 CMD ["node", "dist/index.js"]
