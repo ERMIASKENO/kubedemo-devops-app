@@ -37,3 +37,4 @@ REACT_APP_ENABLE_ANALYTICS=true
 ```
 ## here is new comment about ssh connection
 ## azure devops agent ip added to inbound network security group
+## azure devops agent id added to jit setting
