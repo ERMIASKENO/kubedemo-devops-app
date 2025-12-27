@@ -15,6 +15,7 @@ export default defineConfig({
     build: {
         outDir: 'dist',
         sourcemap: false,
-        minify: 'terser',
+        // Use Vite default esbuild minifier to avoid optional terser dep
+        minify: 'esbuild',
     },
 });
