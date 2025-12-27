@@ -60,13 +60,13 @@ stages:
         steps:
           - checkout: self
 
-          - script: |
-              echo "Agent running in pool: $(System.TeamFoundationCollectionUri)"
-              echo "Copying manifests to local REMOTE_PATH: $(REMOTE_PATH)"
-              if not exist "$(REMOTE_PATH)" mkdir "$(REMOTE_PATH)"
-              xcopy /E /I /Y "ecommerce-platform\kubernetes\*" "$(REMOTE_PATH)"
-              echo "Manifests copied successfully"
-            displayName: "Copy k8s manifests to local path"
+          - task: CopyFilesOverSSH@0
+            displayName: Copy k8s manifests to master node (dev)
+            inputs:
+              sshEndpoint: $(SSH_SERVICE_CONNECTION)
+              sourceFolder: "ecommerce-platform/kubernetes"
+              contents: "**"
+              targetFolder: "$(REMOTE_PATH)"
 
           - task: SSH@0
             displayName: Configure images and apply DEV overlay on master
