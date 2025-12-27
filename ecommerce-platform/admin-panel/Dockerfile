@@ -20,7 +20,7 @@ ENV NODE_ENV=production
 RUN apk add --no-cache python3 make g++
 
 COPY package*.json ./
-RUN npm ci --omit=dev
+RUN npm install --production
 
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/public ./public

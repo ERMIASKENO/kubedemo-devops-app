@@ -17,7 +17,7 @@ FROM node:18-alpine AS production
 WORKDIR /app
 ENV NODE_ENV=production
 
-COPY package*.json ./
+COPY package*.json package-lock.json ./
 RUN npm ci --omit=dev
 
 COPY --from=builder /app/dist ./dist

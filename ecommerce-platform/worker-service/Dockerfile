@@ -20,7 +20,7 @@ WORKDIR /app
 ENV NODE_ENV=production
 
 # Install only production dependencies
-COPY package*.json ./
+COPY package*.json package-lock.json ./
 RUN npm ci --omit=dev
 
 # Copy compiled output
