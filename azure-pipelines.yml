@@ -54,7 +54,7 @@ stages:
       - job: DeployDev
         displayName: Copy manifests and deploy to master node
         pool:
-          name: "Default" # Change to your self-hosted agent pool name
+          name: "selfhosted" # Self-hosted agent pool
           demands:
             - agent.os -equals Linux
         steps:
