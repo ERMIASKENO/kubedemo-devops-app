@@ -11,6 +11,13 @@ variables:
   SSH_SERVICE_CONNECTION: "master_node_azuredevops_ssh_svc" # set to your Azure DevOps SSH se
   REMOTE_USER: "kubeadmin" # remote VM user
   REMOTE_PATH: "~/kubedemodevops" # target path on master node where manifests will be copied'
+  # Dev environment application configuration (set secrets in pipeline UI or variable group)
+  DEV_DB_HOST: "db.postgres.database.azure.com"
+  DEV_DB_NAME: "postgres"
+  DEV_DB_USERNAME: "kubeadmin"
+  # Set DEV_DB_PASSWORD and DEV_REDIS_KEY as secret variables in Azure DevOps (do NOT hardcode)
+  DEV_JWT_SECRET: "dev-secret-key-not-secure"
+  DEV_REDIS_ENDPOINT: "redis-end-pt"
 
 stages:
   - stage: Build
@@ -99,6 +106,14 @@ stages:
                 export IMAGE_TAG="$(IMAGE_TAG)"
                 export ACR_USERNAME="$(ACR_USERNAME)"
                 export ACR_PASSWORD="$(ACR_PASSWORD)"
+                # Dev app config passed via pipeline variables (password/key should be secret variables)
+                export DEV_DB_HOST="$(DEV_DB_HOST)"
+                export DEV_DB_NAME="$(DEV_DB_NAME)"
+                export DEV_DB_USERNAME="$(DEV_DB_USERNAME)"
+                export DEV_DB_PASSWORD="$(DEV_DB_PASSWORD)"
+                export DEV_JWT_SECRET="$(DEV_JWT_SECRET)"
+                export DEV_REDIS_ENDPOINT="$(DEV_REDIS_ENDPOINT)"
+                export DEV_REDIS_KEY="$(DEV_REDIS_KEY)"
                 # Expand ~ to $HOME explicitly
                 export TARGET_PATH="${HOME}/kubedemodevops"
 
@@ -145,6 +160,26 @@ stages:
                   -p '{"imagePullSecrets": [{"name": "acr-secret"}]}' || true
                 kubectl patch serviceaccount dev-worker-service -n ecommerce-dev \
                   -p '{"imagePullSecrets": [{"name": "acr-secret"}]}' || true
+
+                # Create/update application secrets for dev
+                echo "Creating/updating application secrets in ecommerce-dev..."
+                # URL-encode '@' in password to %40 for Postgres URL
+                DB_PASS_URL_ENC="${DEV_DB_PASSWORD//@/%40}"
+                DATABASE_URL="postgresql://${DEV_DB_USERNAME}:${DB_PASS_URL_ENC}@${DEV_DB_HOST}:5432/${DEV_DB_NAME}?sslmode=require"
+                REDIS_URL="rediss://:${DEV_REDIS_KEY}@${DEV_REDIS_ENDPOINT}:6380"
+
+                # API server secret
+                kubectl create secret generic dev-api-server-secret \
+                  --from-literal=JWT_SECRET="$DEV_JWT_SECRET" \
+                  --from-literal=DATABASE_URL="$DATABASE_URL" \
+                  --from-literal=REDIS_URL="$REDIS_URL" \
+                  -n ecommerce-dev --dry-run=client -o yaml | kubectl apply -f -
+
+                # Worker service secret
+                kubectl create secret generic dev-worker-service-secret \
+                  --from-literal=DATABASE_URL="$DATABASE_URL" \
+                  --from-literal=REDIS_URL="$REDIS_URL" \
+                  -n ecommerce-dev --dry-run=client -o yaml | kubectl apply -f -
 
                 # Update image references using kustomize
                 echo "Updating image references in base/kustomization.yaml..."
