@@ -58,6 +58,14 @@ stages:
         steps:
           - checkout: self
 
+          - script: |
+              mkdir -p ~/.ssh
+              echo "${{ variables['SSH_KEY'] }}" > ~/.ssh/deploy_key
+              chmod 600 ~/.ssh/deploy_key
+              ssh -o StrictHostKeyChecking=no -o BatchMode=yes -o ConnectTimeout=10 -i ~/.ssh/deploy_key kubeadmin@134.112.136.55 "echo 'SSH connectivity OK'"
+            displayName: "SSH connectivity probe"
+            continueOnError: "true"
+
           - task: CopyFilesOverSSH@0
             displayName: Copy k8s manifests to master node
             inputs:
