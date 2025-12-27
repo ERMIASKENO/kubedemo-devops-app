@@ -33,6 +33,11 @@ stages:
               inlineScript: |
                 set -euo pipefail
                 echo "Logging into ACR: $(ACR_NAME)"
+
+                # Enable admin user if not already enabled
+                echo "Ensuring ACR admin user is enabled..."
+                az acr update -n "$(ACR_NAME)" --admin-enabled true
+
                 az acr login -n "$(ACR_NAME)"
 
                 # Get ACR credentials for Kubernetes image pull secret
@@ -92,10 +97,13 @@ stages:
                 trap 'echo "Script completed with any errors"' EXIT
                 export ACR_LOGIN_SERVER="$(ACR_LOGIN_SERVER)"
                 export IMAGE_TAG="$(IMAGE_TAG)"
-                export ACR_PASSWORD="$(ACR_PASSWORD)"
                 export ACR_USERNAME="$(ACR_USERNAME)"
+                export ACR_PASSWORD="$(ACR_PASSWORD)"
                 # Expand ~ to $HOME explicitly
                 export TARGET_PATH="${HOME}/kubedemodevops"
+
+                echo "DEBUG: ACR_USERNAME = $ACR_USERNAME"
+                echo "DEBUG: ACR_LOGIN_SERVER = $ACR_LOGIN_SERVER"
 
                 echo "=== Installing kustomize if needed ==="
                 if ! command -v kustomize &> /dev/null; then
@@ -180,9 +188,11 @@ stages:
                 trap 'echo "Script completed with any errors"' EXIT
                 export ACR_LOGIN_SERVER="$(ACR_LOGIN_SERVER)"
                 export IMAGE_TAG="$(IMAGE_TAG)"
-                export ACR_PASSWORD="$(ACR_PASSWORD)"
                 export ACR_USERNAME="$(ACR_USERNAME)"
+                export ACR_PASSWORD="$(ACR_PASSWORD)"
                 export TARGET_PATH="${HOME}/kubedemodevops"
+
+                echo "DEBUG: ACR_USERNAME = $ACR_USERNAME"
 
                 cd $TARGET_PATH
 
@@ -253,9 +263,11 @@ stages:
                 trap 'echo "Script completed with any errors"' EXIT
                 export ACR_LOGIN_SERVER="$(ACR_LOGIN_SERVER)"
                 export IMAGE_TAG="$(IMAGE_TAG)"
-                export ACR_PASSWORD="$(ACR_PASSWORD)"
                 export ACR_USERNAME="$(ACR_USERNAME)"
+                export ACR_PASSWORD="$(ACR_PASSWORD)"
                 export TARGET_PATH="${HOME}/kubedemodevops"
+
+                echo "DEBUG: ACR_USERNAME = $ACR_USERNAME"
 
                 cd $TARGET_PATH
 
