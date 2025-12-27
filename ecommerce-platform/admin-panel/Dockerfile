@@ -16,14 +16,10 @@ FROM node:18-alpine AS production
 WORKDIR /app
 ENV NODE_ENV=production
 
-# remove libvips-dev - use only necessary packages
-RUN apk add --no-cache python3 make g++
-
-COPY package*.json ./
-RUN npm install --production
+# Minimal runtime: serve static dist via serve
+RUN npm install -g serve
 
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/public ./public
 
 EXPOSE 3000
-CMD ["npm", "start"]
+CMD ["serve", "-s", "dist", "-l", "3000"]
