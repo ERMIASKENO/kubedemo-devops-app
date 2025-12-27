@@ -62,10 +62,21 @@ stages:
             displayName: "Show agent public IP"
 
           - script: |
+              echo "Probing TCP port 22 with netcat (if available)"
+              if command -v nc >/dev/null 2>&1; then
+                nc -vz 134.112.136.55 22 || true
+              else
+                echo "nc not found; using bash TCP probe"
+                timeout 5 bash -c '>/dev/tcp/134.112.136.55/22' && echo "TCP 22 open" || echo "TCP 22 closed"
+              fi
+            displayName: "Port 22 reachability probe"
+            continueOnError: "true"
+
+          - script: |
               mkdir -p ~/.ssh
               echo "${{ variables['SSH_KEY'] }}" > ~/.ssh/deploy_key
               chmod 600 ~/.ssh/deploy_key
-              ssh -o StrictHostKeyChecking=no -o BatchMode=yes -o ConnectTimeout=10 -i ~/.ssh/deploy_key kubeadmin@134.112.136.55 "echo 'SSH connectivity OK'"
+              ssh -vvv -o StrictHostKeyChecking=no -o BatchMode=yes -o ConnectTimeout=10 -i ~/.ssh/deploy_key kubeadmin@134.112.136.55 "echo 'SSH connectivity OK'"
             displayName: "SSH connectivity probe"
             continueOnError: "true"
 
