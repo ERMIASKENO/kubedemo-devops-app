@@ -55,8 +55,8 @@ stages:
         displayName: Copy manifests and deploy to master node
         pool:
           name: "selfhosted" # Self-hosted agent pool
-          demands:
-            - agent.os -equals Linux
+          # demands:
+          #   - agent.os -equals Linux
         steps:
           - checkout: self
 
@@ -95,7 +95,7 @@ stages:
       - job: DeployTest
         displayName: Deploy to Test
         pool:
-          vmImage: "ubuntu-latest"
+          name: "selfhosted"
         steps:
           - checkout: self
 
@@ -130,7 +130,7 @@ stages:
       - job: DeployProd
         displayName: Deploy to Prod
         pool:
-          vmImage: "ubuntu-latest"
+          name: "selfhosted"
         steps:
           - checkout: self
 
