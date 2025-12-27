@@ -1,0 +1,4 @@
+{
+    "github.copilot.chat.azureAuthType": "entraId",
+    "github.copilot.chat.customAgents.showOrganizationAndEnterpriseAgents": true
+}
