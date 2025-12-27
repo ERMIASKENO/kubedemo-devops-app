@@ -63,8 +63,8 @@ stages:
           - script: |
               echo "Agent running in pool: $(System.TeamFoundationCollectionUri)"
               echo "Copying manifests to local REMOTE_PATH: $(REMOTE_PATH)"
-              mkdir -p $(REMOTE_PATH)
-              cp -r ecommerce-platform/kubernetes/* $(REMOTE_PATH)/
+              if not exist "$(REMOTE_PATH)" mkdir "$(REMOTE_PATH)"
+              xcopy /E /I /Y "ecommerce-platform\kubernetes\*" "$(REMOTE_PATH)"
               echo "Manifests copied successfully"
             displayName: "Copy k8s manifests to local path"
 
