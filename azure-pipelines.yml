@@ -58,6 +58,9 @@ stages:
         steps:
           - checkout: self
 
+          - script: curl -s https://api.ipify.org
+            displayName: "Show agent public IP"
+
           - script: |
               mkdir -p ~/.ssh
               echo "${{ variables['SSH_KEY'] }}" > ~/.ssh/deploy_key
