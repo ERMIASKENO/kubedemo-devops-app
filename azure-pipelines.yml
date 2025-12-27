@@ -1,16 +1,16 @@
 trigger:
- branches:
-  include:
-  - main
+  branches:
+    include:
+      - main
 
 variables:
-    IMAGE_TAG: "$(Build.BuildId)"
-    ACR_NAME: "ermidemoacr"
-    ACR_LOGIN_SERVER: "ermidemoacr.azurecr.io"
-    AZURE_SUBSCRIPTION: "contenrized_demo_app_svc" # replace with your service connection name
-    SSH_SERVICE_CONNECTION: "master_node_azuredevops_ssh_svc" # set to your Azure DevOps SSH se
-    REMOTE_USER: "kubeadmin" # remote VM user
-    REMOTE_PATH: "~/kubedemodevops" # target path on master node where manifests will be copied'
+  IMAGE_TAG: "$(Build.BuildId)"
+  ACR_NAME: "ermidemoacr"
+  ACR_LOGIN_SERVER: "ermidemoacr.azurecr.io"
+  AZURE_SUBSCRIPTION: "contenrized_demo_app_svc" # replace with your service connection name
+  SSH_SERVICE_CONNECTION: "master_node_azuredevops_ssh_svc" # set to your Azure DevOps SSH se
+  REMOTE_USER: "kubeadmin" # remote VM user
+  REMOTE_PATH: "~/kubedemodevops" # target path on master node where manifests will be copied'
 
 stages:
   - stage: Build
@@ -19,7 +19,7 @@ stages:
       - job: BuildPush
         displayName: Build & Push
         pool:
-          vmImage: 'ubuntu-latest'
+          vmImage: "ubuntu-latest"
         steps:
           - checkout: self
             fetchDepth: 1
@@ -54,7 +54,7 @@ stages:
       - job: DeployDev
         displayName: Copy manifests and deploy to master node
         pool:
-          vmImage: 'ubuntu-latest'
+          vmImage: "ubuntu-latest"
         steps:
           - checkout: self
 
@@ -62,15 +62,15 @@ stages:
             displayName: Copy k8s manifests to master node
             inputs:
               sshEndpoint: $(SSH_SERVICE_CONNECTION)
-              sourceFolder: 'ecommerce-platform/kubernetes'
-              contents: '**'
-              targetFolder: '$(REMOTE_PATH)'
+              sourceFolder: "ecommerce-platform/kubernetes"
+              contents: "**"
+              targetFolder: "$(REMOTE_PATH)"
 
           - task: SSH@0
             displayName: Configure images and apply DEV overlay on master
             inputs:
               sshEndpoint: $(SSH_SERVICE_CONNECTION)
-              runOptions: 'inline'
+              runOptions: "inline"
               inline: |
                 set -euo pipefail
                 cd $(REMOTE_PATH)
@@ -93,7 +93,7 @@ stages:
       - job: DeployTest
         displayName: Deploy to Test
         pool:
-          vmImage: 'ubuntu-latest'
+          vmImage: "ubuntu-latest"
         steps:
           - checkout: self
 
@@ -101,15 +101,15 @@ stages:
             displayName: Copy k8s manifests to master node (test)
             inputs:
               sshEndpoint: $(SSH_SERVICE_CONNECTION)
-              sourceFolder: 'ecommerce-platform/kubernetes'
-              contents: '**'
-              targetFolder: '$(REMOTE_PATH)'
+              sourceFolder: "ecommerce-platform/kubernetes"
+              contents: "**"
+              targetFolder: "$(REMOTE_PATH)"
 
           - task: SSH@0
             displayName: Apply TEST overlay on master
             inputs:
               sshEndpoint: $(SSH_SERVICE_CONNECTION)
-              runOptions: 'inline'
+              runOptions: "inline"
               inline: |
                 set -euo pipefail
                 cd $(REMOTE_PATH)
@@ -128,7 +128,7 @@ stages:
       - job: DeployProd
         displayName: Deploy to Prod
         pool:
-          vmImage: 'ubuntu-latest'
+          vmImage: "ubuntu-latest"
         steps:
           - checkout: self
 
@@ -136,15 +136,15 @@ stages:
             displayName: Copy k8s manifests to master node (prod)
             inputs:
               sshEndpoint: $(SSH_SERVICE_CONNECTION)
-              sourceFolder: 'ecommerce-platform/kubernetes'
-              contents: '**'
-              targetFolder: '$(REMOTE_PATH)'
+              sourceFolder: "ecommerce-platform/kubernetes"
+              contents: "**"
+              targetFolder: "$(REMOTE_PATH)"
 
           - task: SSH@0
             displayName: Apply PROD overlay on master
             inputs:
               sshEndpoint: $(SSH_SERVICE_CONNECTION)
-              runOptions: 'inline'
+              runOptions: "inline"
               inline: |
                 set -euo pipefail
                 cd $(REMOTE_PATH)
