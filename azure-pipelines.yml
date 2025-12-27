@@ -135,6 +135,17 @@ stages:
                 kubectl patch serviceaccount default -n ecommerce-dev \
                   -p '{"imagePullSecrets": [{"name": "acr-secret"}]}' || true
 
+                # Patch all service accounts for dev services
+                echo "Patching service accounts with image pull secret..."
+                kubectl patch serviceaccount dev-admin-panel -n ecommerce-dev \
+                  -p '{"imagePullSecrets": [{"name": "acr-secret"}]}' || true
+                kubectl patch serviceaccount dev-api-server -n ecommerce-dev \
+                  -p '{"imagePullSecrets": [{"name": "acr-secret"}]}' || true
+                kubectl patch serviceaccount dev-frontend -n ecommerce-dev \
+                  -p '{"imagePullSecrets": [{"name": "acr-secret"}]}' || true
+                kubectl patch serviceaccount dev-worker-service -n ecommerce-dev \
+                  -p '{"imagePullSecrets": [{"name": "acr-secret"}]}' || true
+
                 # Update image references using kustomize
                 echo "Updating image references in base/kustomization.yaml..."
                 cd base
@@ -212,6 +223,17 @@ stages:
                 kubectl patch serviceaccount default -n ecommerce-test \
                   -p '{"imagePullSecrets": [{"name": "acr-secret"}]}' || true
 
+                # Patch all service accounts for test services
+                echo "Patching service accounts with image pull secret..."
+                kubectl patch serviceaccount test-admin-panel -n ecommerce-test \
+                  -p '{"imagePullSecrets": [{"name": "acr-secret"}]}' || true
+                kubectl patch serviceaccount test-api-server -n ecommerce-test \
+                  -p '{"imagePullSecrets": [{"name": "acr-secret"}]}' || true
+                kubectl patch serviceaccount test-frontend -n ecommerce-test \
+                  -p '{"imagePullSecrets": [{"name": "acr-secret"}]}' || true
+                kubectl patch serviceaccount test-worker-service -n ecommerce-test \
+                  -p '{"imagePullSecrets": [{"name": "acr-secret"}]}' || true
+
                 # Update image references in base
                 cd base
                 kustomize edit set image ecommerce-frontend=${ACR_LOGIN_SERVER}/ecommerce/frontend:${IMAGE_TAG} || true
@@ -285,6 +307,17 @@ stages:
 
                 # Patch default service account to use image pull secret
                 kubectl patch serviceaccount default -n ecommerce-prod \
+                  -p '{"imagePullSecrets": [{"name": "acr-secret"}]}' || true
+
+                # Patch all service accounts for prod services
+                echo "Patching service accounts with image pull secret..."
+                kubectl patch serviceaccount prod-admin-panel -n ecommerce-prod \
+                  -p '{"imagePullSecrets": [{"name": "acr-secret"}]}' || true
+                kubectl patch serviceaccount prod-api-server -n ecommerce-prod \
+                  -p '{"imagePullSecrets": [{"name": "acr-secret"}]}' || true
+                kubectl patch serviceaccount prod-frontend -n ecommerce-prod \
+                  -p '{"imagePullSecrets": [{"name": "acr-secret"}]}' || true
+                kubectl patch serviceaccount prod-worker-service -n ecommerce-prod \
                   -p '{"imagePullSecrets": [{"name": "acr-secret"}]}' || true
 
                 # Update image references in base
