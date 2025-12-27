@@ -80,32 +80,44 @@ stages:
                 # Expand ~ to $HOME explicitly
                 export TARGET_PATH="${HOME}/kubedemodevops"
 
-                echo "=== Diagnostic Info ==="
-                echo "User: $(whoami)"
-                echo "Home: $HOME"
-                echo "Target path: $TARGET_PATH"
-                echo "Contents of $HOME:"
-                ls -la $HOME | head -20
-
-                # Create directory if it doesn't exist
-                mkdir -p $TARGET_PATH
-                echo "Directory created/verified: $TARGET_PATH"
-                echo "Contents after mkdir:"
-                ls -la $TARGET_PATH || echo "Directory is empty"
+                echo "=== Installing kustomize if needed ==="
+                if ! command -v kustomize &> /dev/null; then
+                  echo "Installing kustomize..."
+                  curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
+                  sudo mv kustomize /usr/local/bin/
+                  kustomize version
+                else
+                  echo "kustomize already installed: $(kustomize version)"
+                fi
 
                 cd $TARGET_PATH
-                echo "Successfully changed to: $(pwd)"
+                echo "Working directory: $(pwd)"
+                echo "Files present:"
+                ls -la overlays/dev/
+
+                # Create namespace first
+                echo "Creating namespace ecommerce-dev..."
+                kubectl apply -f overlays/dev/namespace.yaml
+
+                # Update image references using kustomize
+                echo "Updating image references in base/kustomization.yaml..."
+                cd base
                 kustomize edit set image ecommerce/frontend=${ACR_LOGIN_SERVER}/ecommerce/frontend:${IMAGE_TAG} || true
                 kustomize edit set image ecommerce/api=${ACR_LOGIN_SERVER}/ecommerce/api:${IMAGE_TAG} || true
                 kustomize edit set image ecommerce/worker-service=${ACR_LOGIN_SERVER}/ecommerce/worker-service:${IMAGE_TAG} || true
                 kustomize edit set image ecommerce/admin-panel=${ACR_LOGIN_SERVER}/ecommerce/admin-panel:${IMAGE_TAG} || true
+                cd ..
 
+                echo "Applying DEV overlay with kubectl..."
                 kubectl apply -k overlays/dev
-                echo "Waiting for deployments..."
-                kubectl rollout status deploy/frontend -n ecom-dev --timeout=120s || true
-                kubectl rollout status deploy/api-server -n ecom-dev --timeout=120s || true
-                kubectl rollout status deploy/worker-service -n ecom-dev --timeout=120s || true
-                kubectl rollout status deploy/admin-panel -n ecom-dev --timeout=120s || true
+                echo "Deployment manifests applied successfully"
+
+                echo "Waiting for deployments to be ready..."
+                kubectl rollout status deploy/dev-api-server -n ecommerce-dev --timeout=120s || true
+                kubectl rollout status deploy/dev-frontend -n ecommerce-dev --timeout=120s || true
+                kubectl rollout status deploy/dev-worker-service -n ecommerce-dev --timeout=120s || true
+                kubectl rollout status deploy/dev-admin-panel -n ecommerce-dev --timeout=120s || true
+                echo "Deployment complete!"
 
   - stage: Deploy_Test
     displayName: Deploy to Test
@@ -136,14 +148,30 @@ stages:
                 set -euo pipefail
                 export ACR_LOGIN_SERVER="$(ACR_LOGIN_SERVER)"
                 export IMAGE_TAG="$(IMAGE_TAG)"
-                export REMOTE_PATH="$(REMOTE_PATH)"
-                cd $REMOTE_PATH
+                export TARGET_PATH="${HOME}/kubedemodevops"
+
+                cd $TARGET_PATH
+
+                # Create namespace if it doesn't exist
+                kubectl apply -f overlays/test/namespace.yaml || true
+
+                # Update image references in base
+                cd base
                 kustomize edit set image ecommerce/frontend=${ACR_LOGIN_SERVER}/ecommerce/frontend:${IMAGE_TAG} || true
                 kustomize edit set image ecommerce/api=${ACR_LOGIN_SERVER}/ecommerce/api:${IMAGE_TAG} || true
                 kustomize edit set image ecommerce/worker-service=${ACR_LOGIN_SERVER}/ecommerce/worker-service:${IMAGE_TAG} || true
                 kustomize edit set image ecommerce/admin-panel=${ACR_LOGIN_SERVER}/ecommerce/admin-panel:${IMAGE_TAG} || true
+                cd ..
 
+                # Apply TEST overlay
                 kubectl apply -k overlays/test
+                echo "TEST deployment applied"
+
+                # Wait for deployments
+                kubectl rollout status deploy/test-api-server -n ecommerce-test --timeout=120s || true
+                kubectl rollout status deploy/test-frontend -n ecommerce-test --timeout=120s || true
+                kubectl rollout status deploy/test-worker-service -n ecommerce-test --timeout=120s || true
+                kubectl rollout status deploy/test-admin-panel -n ecommerce-test --timeout=120s || true
 
   - stage: Deploy_Prod
     displayName: Deploy to Prod
@@ -174,11 +202,27 @@ stages:
                 set -euo pipefail
                 export ACR_LOGIN_SERVER="$(ACR_LOGIN_SERVER)"
                 export IMAGE_TAG="$(IMAGE_TAG)"
-                export REMOTE_PATH="$(REMOTE_PATH)"
-                cd $REMOTE_PATH
+                export TARGET_PATH="${HOME}/kubedemodevops"
+
+                cd $TARGET_PATH
+
+                # Create namespace if it doesn't exist
+                kubectl apply -f overlays/prod/namespace.yaml || true
+
+                # Update image references in base
+                cd base
                 kustomize edit set image ecommerce/frontend=${ACR_LOGIN_SERVER}/ecommerce/frontend:${IMAGE_TAG} || true
                 kustomize edit set image ecommerce/api=${ACR_LOGIN_SERVER}/ecommerce/api:${IMAGE_TAG} || true
                 kustomize edit set image ecommerce/worker-service=${ACR_LOGIN_SERVER}/ecommerce/worker-service:${IMAGE_TAG} || true
                 kustomize edit set image ecommerce/admin-panel=${ACR_LOGIN_SERVER}/ecommerce/admin-panel:${IMAGE_TAG} || true
+                cd ..
 
+                # Apply PROD overlay
                 kubectl apply -k overlays/prod
+                echo "PROD deployment applied"
+
+                # Wait for deployments
+                kubectl rollout status deploy/prod-api-server -n ecommerce-prod --timeout=120s || true
+                kubectl rollout status deploy/prod-frontend -n ecommerce-prod --timeout=120s || true
+                kubectl rollout status deploy/prod-worker-service -n ecommerce-prod --timeout=120s || true
+                kubectl rollout status deploy/prod-admin-panel -n ecommerce-prod --timeout=120s || true
