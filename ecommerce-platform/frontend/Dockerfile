@@ -1,6 +1,6 @@
 FROM node:18-alpine AS dependencies
 WORKDIR /app
-COPY package*.json ./
+COPY package*.json package-lock.json ./
 RUN npm ci
 
 FROM node:18-alpine AS builder
@@ -8,8 +8,8 @@ WORKDIR /app
 
 RUN apk add --no-cache python3 make g++ git
 
-COPY package*.json ./
-RUN if [ -f package-lock.json ]; then npm ci --no-optional --production=false; else npm install --no-optional --production=false; fi
+COPY package*.json package-lock.json ./
+RUN npm ci --no-optional --production=false
 
 COPY . .
 

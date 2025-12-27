@@ -2,7 +2,7 @@
 # --- Dependencies stage: install all deps (including dev) for building ---
 FROM node:20-alpine AS deps
 WORKDIR /app
-COPY package*.json ./
+COPY package*.json package-lock.json ./
 RUN npm ci
 
 # --- Builder stage: compile TypeScript to dist ---
