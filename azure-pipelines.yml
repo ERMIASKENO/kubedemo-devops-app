@@ -75,7 +75,10 @@ stages:
               runOptions: "inline"
               inline: |
                 set -euo pipefail
-                cd $(REMOTE_PATH)
+                export ACR_LOGIN_SERVER="$(ACR_LOGIN_SERVER)"
+                export IMAGE_TAG="$(IMAGE_TAG)"
+                export REMOTE_PATH="$(REMOTE_PATH)"
+                cd $REMOTE_PATH
                 kustomize edit set image ecommerce/frontend=${ACR_LOGIN_SERVER}/ecommerce/frontend:${IMAGE_TAG} || true
                 kustomize edit set image ecommerce/api=${ACR_LOGIN_SERVER}/ecommerce/api:${IMAGE_TAG} || true
                 kustomize edit set image ecommerce/worker-service=${ACR_LOGIN_SERVER}/ecommerce/worker-service:${IMAGE_TAG} || true
@@ -114,7 +117,10 @@ stages:
               runOptions: "inline"
               inline: |
                 set -euo pipefail
-                cd $(REMOTE_PATH)
+                export ACR_LOGIN_SERVER="$(ACR_LOGIN_SERVER)"
+                export IMAGE_TAG="$(IMAGE_TAG)"
+                export REMOTE_PATH="$(REMOTE_PATH)"
+                cd $REMOTE_PATH
                 kustomize edit set image ecommerce/frontend=${ACR_LOGIN_SERVER}/ecommerce/frontend:${IMAGE_TAG} || true
                 kustomize edit set image ecommerce/api=${ACR_LOGIN_SERVER}/ecommerce/api:${IMAGE_TAG} || true
                 kustomize edit set image ecommerce/worker-service=${ACR_LOGIN_SERVER}/ecommerce/worker-service:${IMAGE_TAG} || true
@@ -149,7 +155,10 @@ stages:
               runOptions: "inline"
               inline: |
                 set -euo pipefail
-                cd $(REMOTE_PATH)
+                export ACR_LOGIN_SERVER="$(ACR_LOGIN_SERVER)"
+                export IMAGE_TAG="$(IMAGE_TAG)"
+                export REMOTE_PATH="$(REMOTE_PATH)"
+                cd $REMOTE_PATH
                 kustomize edit set image ecommerce/frontend=${ACR_LOGIN_SERVER}/ecommerce/frontend:${IMAGE_TAG} || true
                 kustomize edit set image ecommerce/api=${ACR_LOGIN_SERVER}/ecommerce/api:${IMAGE_TAG} || true
                 kustomize edit set image ecommerce/worker-service=${ACR_LOGIN_SERVER}/ecommerce/worker-service:${IMAGE_TAG} || true
