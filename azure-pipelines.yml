@@ -7,6 +7,8 @@ variables:
   IMAGE_TAG: "$(Build.BuildId)"
   ACR_NAME: "ermidemoacr"
   ACR_LOGIN_SERVER: "ermidemoacr.azurecr.io"
+  ACR_USERNAME: "00000000-0000-0000-0000-000000000000" # Replace with ACR username or service principal client ID
+  ACR_PASSWORD: "$(acr_password)" # Must be set as secret pipeline variable
   AZURE_SUBSCRIPTION: "contenrized_demo_app_svc" # replace with your service connection name
   SSH_SERVICE_CONNECTION: "master_node_azuredevops_ssh_svc" # set to your Azure DevOps SSH se
   REMOTE_USER: "kubeadmin" # remote VM user
@@ -74,9 +76,12 @@ stages:
               sshEndpoint: $(SSH_SERVICE_CONNECTION)
               runOptions: "inline"
               inline: |
-                set -eu pipefail
+                set -eu
+                trap 'echo "Script completed with any errors"' EXIT
                 export ACR_LOGIN_SERVER="$(ACR_LOGIN_SERVER)"
                 export IMAGE_TAG="$(IMAGE_TAG)"
+                export ACR_PASSWORD="$(ACR_PASSWORD)"
+                export ACR_USERNAME="$(ACR_USERNAME)"
                 # Expand ~ to $HOME explicitly
                 export TARGET_PATH="${HOME}/kubedemodevops"
 
@@ -92,12 +97,23 @@ stages:
 
                 cd $TARGET_PATH
                 echo "Working directory: $(pwd)"
-                echo "Files present:"
-                ls -la overlays/dev/
 
                 # Create namespace first
                 echo "Creating namespace ecommerce-dev..."
                 kubectl apply -f overlays/dev/namespace.yaml || true
+
+                # Create image pull secret for ACR
+                echo "Creating image pull secret for ACR..."
+                kubectl create secret docker-registry acr-secret \
+                  --docker-server=${ACR_LOGIN_SERVER} \
+                  --docker-username=${ACR_USERNAME} \
+                  --docker-password="${ACR_PASSWORD}" \
+                  --docker-email=admin@ecommerce.com \
+                  -n ecommerce-dev || echo "Secret may already exist, continuing..."
+
+                # Patch default service account to use image pull secret
+                kubectl patch serviceaccount default -n ecommerce-dev \
+                  -p '{"imagePullSecrets": [{"name": "acr-secret"}]}' || true
 
                 # Update image references using kustomize
                 echo "Updating image references in base/kustomization.yaml..."
@@ -113,12 +129,11 @@ stages:
                 kubectl apply -k overlays/dev || echo "WARNING: Some resources may have failed (e.g., ingress webhook timeout), but deployments were created"
                 echo "Deployment manifests applied successfully"
 
-                echo "Waiting for deployments to be ready..."
-                kubectl rollout status deploy/dev-api-server -n ecommerce-dev --timeout=120s || true
-                kubectl rollout status deploy/dev-frontend -n ecommerce-dev --timeout=120s || true
-                kubectl rollout status deploy/dev-worker-service -n ecommerce-dev --timeout=120s || true
-                kubectl rollout status deploy/dev-admin-panel -n ecommerce-dev --timeout=120s || true
-                echo "Deployment complete!"
+                echo "Checking pod status..."
+                sleep 5
+                kubectl get pods -n ecommerce-dev
+                echo "Pod events (last 20 lines):"
+                kubectl get events -n ecommerce-dev --sort-by='.lastTimestamp' | tail -20 || true
 
   - stage: Deploy_Test
     displayName: Deploy to Test
@@ -146,15 +161,31 @@ stages:
               sshEndpoint: $(SSH_SERVICE_CONNECTION)
               runOptions: "inline"
               inline: |
-                set -eu pipefail
+                set -eu
+                trap 'echo "Script completed with any errors"' EXIT
                 export ACR_LOGIN_SERVER="$(ACR_LOGIN_SERVER)"
                 export IMAGE_TAG="$(IMAGE_TAG)"
+                export ACR_PASSWORD="$(ACR_PASSWORD)"
+                export ACR_USERNAME="$(ACR_USERNAME)"
                 export TARGET_PATH="${HOME}/kubedemodevops"
 
                 cd $TARGET_PATH
 
                 # Create namespace if it doesn't exist
                 kubectl apply -f overlays/test/namespace.yaml || true
+
+                # Create image pull secret for ACR
+                echo "Creating image pull secret for ACR..."
+                kubectl create secret docker-registry acr-secret \
+                  --docker-server=${ACR_LOGIN_SERVER} \
+                  --docker-username=${ACR_USERNAME} \
+                  --docker-password="${ACR_PASSWORD}" \
+                  --docker-email=admin@ecommerce.com \
+                  -n ecommerce-test || echo "Secret may already exist, continuing..."
+
+                # Patch default service account to use image pull secret
+                kubectl patch serviceaccount default -n ecommerce-test \
+                  -p '{"imagePullSecrets": [{"name": "acr-secret"}]}' || true
 
                 # Update image references in base
                 cd base
@@ -166,7 +197,13 @@ stages:
 
                 # Apply TEST overlay
                 kubectl apply -k overlays/test || echo "WARNING: Some resources may have failed (e.g., ingress webhook timeout), but deployments were created"
-                kubectl rollout status deploy/test-admin-panel -n ecommerce-test --timeout=120s || true
+                echo "TEST deployment applied"
+
+                echo "Checking pod status..."
+                sleep 5
+                kubectl get pods -n ecommerce-test
+                echo "Pod events (last 20 lines):"
+                kubectl get events -n ecommerce-test --sort-by='.lastTimestamp' | tail -20 || true
 
   - stage: Deploy_Prod
     displayName: Deploy to Prod
@@ -194,15 +231,31 @@ stages:
               sshEndpoint: $(SSH_SERVICE_CONNECTION)
               runOptions: "inline"
               inline: |
-                set -eu pipefail
+                set -eu
+                trap 'echo "Script completed with any errors"' EXIT
                 export ACR_LOGIN_SERVER="$(ACR_LOGIN_SERVER)"
                 export IMAGE_TAG="$(IMAGE_TAG)"
+                export ACR_PASSWORD="$(ACR_PASSWORD)"
+                export ACR_USERNAME="$(ACR_USERNAME)"
                 export TARGET_PATH="${HOME}/kubedemodevops"
 
                 cd $TARGET_PATH
 
                 # Create namespace if it doesn't exist
                 kubectl apply -f overlays/prod/namespace.yaml || true
+
+                # Create image pull secret for ACR
+                echo "Creating image pull secret for ACR..."
+                kubectl create secret docker-registry acr-secret \
+                  --docker-server=${ACR_LOGIN_SERVER} \
+                  --docker-username=${ACR_USERNAME} \
+                  --docker-password="${ACR_PASSWORD}" \
+                  --docker-email=admin@ecommerce.com \
+                  -n ecommerce-prod || echo "Secret may already exist, continuing..."
+
+                # Patch default service account to use image pull secret
+                kubectl patch serviceaccount default -n ecommerce-prod \
+                  -p '{"imagePullSecrets": [{"name": "acr-secret"}]}' || true
 
                 # Update image references in base
                 cd base
@@ -214,4 +267,10 @@ stages:
 
                 # Apply PROD overlay
                 kubectl apply -k overlays/prod || echo "WARNING: Some resources may have failed (e.g., ingress webhook timeout), but deployments were created"
-                kubectl rollout status deploy/prod-admin-panel -n ecommerce-prod --timeout=120s || true
+                echo "PROD deployment applied"
+
+                echo "Checking pod status..."
+                sleep 5
+                kubectl get pods -n ecommerce-prod
+                echo "Pod events (last 20 lines):"
+                kubectl get events -n ecommerce-prod --sort-by='.lastTimestamp' | tail -20 || true
