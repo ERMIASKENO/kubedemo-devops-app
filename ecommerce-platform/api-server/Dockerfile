@@ -1,8 +1,10 @@
+# Dependencies stage - install all dependencies
 FROM node:18-alpine AS dependencies
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 
+# Builder stage - compile TypeScript
 FROM node:18-alpine AS builder
 WORKDIR /app
 COPY --from=dependencies /app/node_modules ./node_modules
