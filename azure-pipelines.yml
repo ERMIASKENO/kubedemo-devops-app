@@ -95,7 +95,7 @@ stages:
       - job: DeployTest
         displayName: Deploy to Test
         pool:
-          vmImage: "ubuntu-latest"
+          name: "selfhosted"
         steps:
           - checkout: self
 
@@ -130,7 +130,7 @@ stages:
       - job: DeployProd
         displayName: Deploy to Prod
         pool:
-          vmImage: "ubuntu-latest"
+          name: "selfhosted"
         steps:
           - checkout: self
 
