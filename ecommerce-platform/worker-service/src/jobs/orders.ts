@@ -33,14 +33,9 @@ export async function processOrder(job: Job<ProcessOrderData>) {
     return { status: 'processed', orderId, processedItems: items.length };
 }
 
-export async function updateInventory(job: Job<UpdateInventoryData>) {
-    const { items = [] } = job.data || ({} as UpdateInventoryData);
-
-    logger.info(
-        `Updating inventory for ${Array.isArray(items) ? items.length : 0} items`
-    );
-
-    // TODO: decrement stock in DB per SKU; handle out-of-stock; emit low-stock alerts
-    await new Promise((res) => setTimeout(res, 400)); // simulate async work
-
-    return { status: 'inventory-updated', count: items  return { status: 'inventory-updated', count: items.length };
+export async function updateInventory(job: Job) {
+    const { items } = job.data || {};
+    logger.info(`Updating inventory for ${Array.isArray(items) ? items.length : 0} items`);
+    await new Promise(res => setTimeout(res, 400));
+    return { status: 'inventory-updated', count: Array.isArray(items) ? items.length : 0 };
+}
