@@ -39,4 +39,3 @@ REACT_APP_ENABLE_ANALYTICS=true
 ## azure devops agent ip added to inbound network security group
 ## azure devops agent id added to jit setting
 ## azure devops agent id added to jit setting
-## azure devops agent id added to jit setting
