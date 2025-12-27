@@ -55,8 +55,8 @@ stages:
         displayName: Copy manifests and deploy to master node
         pool:
           name: "selfhosted" # Self-hosted agent pool
-          demands:
-            - agent.os -equals Linux
+          # demands:
+          #   - agent.os -equals Linux
         steps:
           - checkout: self
 
