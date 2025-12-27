@@ -7,8 +7,6 @@ variables:
   IMAGE_TAG: "$(Build.BuildId)"
   ACR_NAME: "ermidemoacr"
   ACR_LOGIN_SERVER: "ermidemoacr.azurecr.io"
-  ACR_USERNAME: "00000000-0000-0000-0000-000000000000" # Replace with ACR username or service principal client ID
-  ACR_PASSWORD: "$(acr_password)" # Must be set as secret pipeline variable
   AZURE_SUBSCRIPTION: "contenrized_demo_app_svc" # replace with your service connection name
   SSH_SERVICE_CONNECTION: "master_node_azuredevops_ssh_svc" # set to your Azure DevOps SSH se
   REMOTE_USER: "kubeadmin" # remote VM user
@@ -37,6 +35,16 @@ stages:
                 echo "Logging into ACR: $(ACR_NAME)"
                 az acr login -n "$(ACR_NAME)"
 
+                # Get ACR credentials for Kubernetes image pull secret
+                echo "Fetching ACR credentials..."
+                ACR_USERNAME=$(az acr credential show -n $(ACR_NAME) --query "username" -o tsv)
+                ACR_PASSWORD=$(az acr credential show -n $(ACR_NAME) --query "passwords[0].value" -o tsv)
+
+                # Output credentials as pipeline variables for Deploy stages
+                echo "##vso[task.setvariable variable=ACR_USERNAME;isOutput=true;issecret=false]$ACR_USERNAME"
+                echo "##vso[task.setvariable variable=ACR_PASSWORD;isOutput=true;issecret=true]$ACR_PASSWORD"
+                echo "ACR credentials fetched successfully"
+
                 echo "Building images with tag ${IMAGE_TAG}"
                 docker build --no-cache -t "${ACR_LOGIN_SERVER}/ecommerce/frontend:${IMAGE_TAG}" ecommerce-platform/frontend
                 docker build --no-cache -t "${ACR_LOGIN_SERVER}/ecommerce/api:${IMAGE_TAG}" ecommerce-platform/api-server
@@ -48,10 +56,14 @@ stages:
                 docker push "${ACR_LOGIN_SERVER}/ecommerce/api:${IMAGE_TAG}"
                 docker push "${ACR_LOGIN_SERVER}/ecommerce/worker-service:${IMAGE_TAG}"
                 docker push "${ACR_LOGIN_SERVER}/ecommerce/admin-panel:${IMAGE_TAG}"
+            name: BuildPushStep
 
   - stage: Deploy_Dev
     displayName: Deploy to Dev (kubeadm cluster)
     dependsOn: Build
+    variables:
+      ACR_USERNAME: $[ stageDependencies.Build.BuildPush.outputs['BuildPushStep.ACR_USERNAME'] ]
+      ACR_PASSWORD: $[ stageDependencies.Build.BuildPush.outputs['BuildPushStep.ACR_PASSWORD'] ]
     jobs:
       - job: DeployDev
         displayName: Copy manifests and deploy to master node
@@ -139,6 +151,9 @@ stages:
     displayName: Deploy to Test
     dependsOn: Deploy_Dev
     condition: succeeded()
+    variables:
+      ACR_USERNAME: $[ stageDependencies.Build.BuildPush.outputs['BuildPushStep.ACR_USERNAME'] ]
+      ACR_PASSWORD: $[ stageDependencies.Build.BuildPush.outputs['BuildPushStep.ACR_PASSWORD'] ]
     jobs:
       - job: DeployTest
         displayName: Deploy to Test
@@ -209,6 +224,9 @@ stages:
     displayName: Deploy to Prod
     dependsOn: Deploy_Test
     condition: succeeded()
+    variables:
+      ACR_USERNAME: $[ stageDependencies.Build.BuildPush.outputs['BuildPushStep.ACR_USERNAME'] ]
+      ACR_PASSWORD: $[ stageDependencies.Build.BuildPush.outputs['BuildPushStep.ACR_PASSWORD'] ]
     jobs:
       - job: DeployProd
         displayName: Deploy to Prod
