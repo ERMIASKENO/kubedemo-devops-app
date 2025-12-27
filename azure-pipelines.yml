@@ -36,10 +36,10 @@ stages:
                 az acr login -n "$(ACR_NAME)"
 
                 echo "Building images with tag ${IMAGE_TAG}"
-                docker build -t "${ACR_LOGIN_SERVER}/ecommerce/frontend:${IMAGE_TAG}" ecommerce-platform/frontend
-                docker build -t "${ACR_LOGIN_SERVER}/ecommerce/api:${IMAGE_TAG}" ecommerce-platform/api-server
-                docker build -t "${ACR_LOGIN_SERVER}/ecommerce/worker-service:${IMAGE_TAG}" ecommerce-platform/worker-service
-                docker build -t "${ACR_LOGIN_SERVER}/ecommerce/admin-panel:${IMAGE_TAG}" ecommerce-platform/admin-panel
+                docker build --no-cache -t "${ACR_LOGIN_SERVER}/ecommerce/frontend:${IMAGE_TAG}" ecommerce-platform/frontend
+                docker build --no-cache -t "${ACR_LOGIN_SERVER}/ecommerce/api:${IMAGE_TAG}" ecommerce-platform/api-server
+                docker build --no-cache -t "${ACR_LOGIN_SERVER}/ecommerce/worker-service:${IMAGE_TAG}" ecommerce-platform/worker-service
+                docker build --no-cache -t "${ACR_LOGIN_SERVER}/ecommerce/admin-panel:${IMAGE_TAG}" ecommerce-platform/admin-panel
 
                 echo "Pushing images"
                 docker push "${ACR_LOGIN_SERVER}/ecommerce/frontend:${IMAGE_TAG}"
