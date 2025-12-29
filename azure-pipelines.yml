@@ -103,10 +103,14 @@ stages:
                 echo "Updating manifests from git repository..."
                 TARGET_PATH="${HOME}/kubedemodevops"
 
-                # Use System.AccessToken for git authentication
+                # Use System.AccessToken for git authentication (passed from agent)
                 REPO_URL="$(Build.Repository.Uri)"
-                # Insert PAT into URL: https://user:token@dev.azure.com/...
-                REPO_URL_WITH_TOKEN="${REPO_URL/https:\/\//https:\/\/git:$(System.AccessToken)@}"
+                SYSTEM_TOKEN="$(System.AccessToken)"
+
+                # Configure git to use token for HTTPS auth (temporary)
+                git config --global credential.helper store
+                echo "https://admkenoe01:${SYSTEM_TOKEN}@dev.azure.com" > ~/.git-credentials
+                chmod 600 ~/.git-credentials
 
                 if [ -d "$TARGET_PATH/.git" ]; then
                   cd $TARGET_PATH
@@ -115,11 +119,7 @@ stages:
                   git pull origin $(Build.SourceBranchName)
                 else
                   rm -rf $TARGET_PATH
-                  git clone "$REPO_URL_WITH_TOKEN" $TARGET_PATH
-                  cd $TARGET_PATH
-                  git checkout $(Build.SourceBranchName)
-                fi
-
+                  git clone "$REPO_URL" $TARGET_PATH
                 cd $TARGET_PATH/ecommerce-platform/kubernetes
 
                 export ACR_LOGIN_SERVER="$(ACR_LOGIN_SERVER)"
