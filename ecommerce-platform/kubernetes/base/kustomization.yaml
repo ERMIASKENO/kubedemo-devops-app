@@ -24,14 +24,14 @@ commonAnnotations:
 
 images:
   - name: ecommerce-frontend
-    newName: your-registry/ecommerce-frontend
+    newName: ermidemoacr.azurecr.io/ecommerce/frontend
     newTag: latest
   - name: ecommerce-api-server
-    newName: your-registry/ecommerce-api-server
+    newName: ermidemoacr.azurecr.io/ecommerce/api
     newTag: latest
   - name: ecommerce-admin-panel
-    newName: your-registry/ecommerce-admin-panel
+    newName: ermidemoacr.azurecr.io/ecommerce/admin-panel
     newTag: latest
   - name: ecommerce-worker-service
-    newName: your-registry/ecommerce-worker-service
+    newName: ermidemoacr.azurecr.io/ecommerce/worker-service
     newTag: latest

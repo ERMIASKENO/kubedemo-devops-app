@@ -16,7 +16,7 @@ variables:
   DEV_DB_NAME: "postgres"
   DEV_DB_USERNAME: "kubeadmin"
   # Set DEV_DB_PASSWORD and DEV_REDIS_KEY as secret variables in Azure DevOps (do NOT hardcode)
-  DEV_JWT_SECRET: "dev-secret-key-not-secure"
+  DEV_JWT_SECRET: "GhfFBfanEUXpIg9N420glmwjRI0tv36nAAzCaP6LgTY="
   DEV_REDIS_ENDPOINT: "redis-end-pt"
 
 stages:
