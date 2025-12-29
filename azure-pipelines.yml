@@ -96,9 +96,18 @@ stages:
                 set -eu
                 trap 'echo "Script completed with any errors"' EXIT
 
+                # Export system access token for git authentication
+                export SYSTEM_ACCESSTOKEN="$(System.AccessToken)"
+
                 # Clone/update repo on master node to get latest manifests  
                 echo "Updating manifests from git repository..."
                 TARGET_PATH="${HOME}/kubedemodevops"
+
+                # Use System.AccessToken for git authentication
+                REPO_URL="$(Build.Repository.Uri)"
+                # Insert PAT into URL: https://user:token@dev.azure.com/...
+                REPO_URL_WITH_TOKEN="${REPO_URL/https:\/\//https:\/\/git:$(System.AccessToken)@}"
+
                 if [ -d "$TARGET_PATH/.git" ]; then
                   cd $TARGET_PATH
                   git fetch origin
@@ -106,7 +115,7 @@ stages:
                   git pull origin $(Build.SourceBranchName)
                 else
                   rm -rf $TARGET_PATH
-                  git clone $(Build.Repository.Uri) $TARGET_PATH
+                  git clone "$REPO_URL_WITH_TOKEN" $TARGET_PATH
                   cd $TARGET_PATH
                   git checkout $(Build.SourceBranchName)
                 fi
