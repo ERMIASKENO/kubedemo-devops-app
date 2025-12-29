@@ -120,6 +120,10 @@ stages:
                 else
                   rm -rf $TARGET_PATH
                   git clone "$REPO_URL" $TARGET_PATH
+                  cd $TARGET_PATH
+                  git checkout $(Build.SourceBranchName)
+                fi
+
                 cd $TARGET_PATH/ecommerce-platform/kubernetes
 
                 export ACR_LOGIN_SERVER="$(ACR_LOGIN_SERVER)"
