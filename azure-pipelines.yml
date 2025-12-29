@@ -86,22 +86,33 @@ stages:
         steps:
           - checkout: self
 
-          - task: CopyFilesOverSSH@0
-            displayName: Copy k8s manifests to master node (dev)
-            inputs:
-              sshEndpoint: $(SSH_SERVICE_CONNECTION)
-              sourceFolder: "ecommerce-platform/kubernetes"
-              contents: "**"
-              targetFolder: "$(REMOTE_PATH)"
-
           - task: SSH@0
             displayName: Configure images and apply DEV overlay on master
             inputs:
               sshEndpoint: $(SSH_SERVICE_CONNECTION)
               runOptions: "inline"
+              readyTimeout: 60000
               inline: |
                 set -eu
                 trap 'echo "Script completed with any errors"' EXIT
+
+                # Clone/update repo on master node to get latest manifests  
+                echo "Updating manifests from git repository..."
+                TARGET_PATH="${HOME}/kubedemodevops"
+                if [ -d "$TARGET_PATH/.git" ]; then
+                  cd $TARGET_PATH
+                  git fetch origin
+                  git checkout $(Build.SourceBranchName)
+                  git pull origin $(Build.SourceBranchName)
+                else
+                  rm -rf $TARGET_PATH
+                  git clone $(Build.Repository.Uri) $TARGET_PATH
+                  cd $TARGET_PATH
+                  git checkout $(Build.SourceBranchName)
+                fi
+
+                cd $TARGET_PATH/ecommerce-platform/kubernetes
+
                 export ACR_LOGIN_SERVER="$(ACR_LOGIN_SERVER)"
                 export IMAGE_TAG="$(IMAGE_TAG)"
                 export ACR_USERNAME="$(ACR_USERNAME)"
@@ -114,8 +125,6 @@ stages:
                 export DEV_JWT_SECRET="$(DEV_JWT_SECRET)"
                 export DEV_REDIS_ENDPOINT="$(DEV_REDIS_ENDPOINT)"
                 export DEV_REDIS_KEY="$(DEV_REDIS_KEY)"
-                # Expand ~ to $HOME explicitly
-                export TARGET_PATH="${HOME}/kubedemodevops"
 
                 echo "DEBUG: ACR_USERNAME = $ACR_USERNAME"
                 echo "DEBUG: ACR_LOGIN_SERVER = $ACR_LOGIN_SERVER"
@@ -130,7 +139,6 @@ stages:
                   echo "kustomize already installed: $(kustomize version)"
                 fi
 
-                cd $TARGET_PATH
                 echo "Working directory: $(pwd)"
 
                 # Create namespace first
