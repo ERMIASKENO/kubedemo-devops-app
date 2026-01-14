@@ -4,20 +4,6 @@ trigger:
       - main
 
 variables:
-  IMAGE_TAG: "$(Build.BuildId)"
-  ACR_NAME: "ermidemoacr"
-  ACR_LOGIN_SERVER: "ermidemoacr.azurecr.io"
-  AZURE_SUBSCRIPTION: "contenrized_demo_app_svc" # replace with your service connection name
-  SSH_SERVICE_CONNECTION: "master_node_azuredevops_ssh_svc" # set to your Azure DevOps SSH se
-  REMOTE_USER: "kubeadmin" # remote VM user
-  REMOTE_PATH: "~/kubedemodevops" # target path on master node where manifests will be copied'
-  # Dev environment application configuration (set secrets in pipeline UI or variable group)
-  DEV_DB_HOST: "db.postgres.database.azure.com"
-  DEV_DB_NAME: "postgres"
-  DEV_DB_USERNAME: "kubeadmin"
-  # Set DEV_DB_PASSWORD and DEV_REDIS_KEY as secret variables in Azure DevOps (do NOT hardcode)
-  DEV_JWT_SECRET: "GhfFBfanEUXpIg9N420glmwjRI0tv36nAAzCaP6LgTY="
-  DEV_REDIS_ENDPOINT: "redis-end-pt"
 
 stages:
   - stage: Build

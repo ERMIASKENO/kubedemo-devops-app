@@ -1,0 +1,12 @@
+trigger:
+  branches:
+    include:
+      - main:
+variables:
+  IMAGE_TAG: "$(Build.BuildId)"
+  ACR_NAME: "ermidemoacr"
+  ACR_LOGIN_SERVER: "ermidemoacr.azurecr.io"
+  AZURE_SUBSCRIPTION: "contenrized_demo_app_svc" # replace with your service connection name
+  SSH_SERVICE_CONNECTION: "master_node_azuredevops_ssh_svc" # set to your Azure DevOps SSH service connection name
+  REMOTE_USER: "kubeadmin" # remote VM user
+stages:
