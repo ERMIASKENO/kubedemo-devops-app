@@ -1,0 +1,126 @@
+# Stage 1: deps - Install dependencies only
+FROM python:3.11-slim as deps
+# Using slim variant to reduce image size while maintaining compatibility
+WORKDIR /app
+# Copy only requirements file to leverage Docker cache
+COPY requirements.txt .
+# Install dependencies in a separate layer
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Stage 2: builder - Build/compile stage (if needed)
+FROM python:3.11-slim as builder
+# This stage can be used for compiling code, running tests, or preparing assets
+WORKDIR /app
+# Copy dependencies from deps stage
+COPY --from=deps /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
+COPY --from=deps /usr/local/bin /usr/local/bin
+# Copy application source code
+COPY . .
+# Add any build steps here (e.g., compiling, minifying, running tests)
+# RUN python -m compileall .
+
+# Stage 3: runtime - Final production image
+FROM python:3.11-slim as runtime
+# Use slim image for smallest production footprint
+WORKDIR /app
+# Create non-root user for security
+RUN useradd -m -u 1000 worker && chown -R worker:worker /app
+# Copy only necessary dependencies and application code
+COPY --from=deps /usr/local/lib/python3.11/site-packages /usr/local/lib/python3.11/site-packages
+COPY --from=deps /usr/local/bin /usr/local/bin
+COPY --from=builder /app .
+# Switch to non-root user
+USER worker
+# Expose port if needed (uncomment and adjust)
+# EXPOSE 8000
+# Set environment variables
+ENV PYTHONUNBUFFERED=1
+# Define the command to run the application
+CMD ["python", "worker.py"]
+
+# Build the Docker image
+docker build -t worker-service:latest -f docker2file .
+
+# Build with a specific tag
+docker build -t worker-service:v1.0.0 -f docker2file .
+
+# Build targeting a specific stage
+docker build --target runtime -t worker-service:latest -f docker2file .
+
+# Run the container
+docker run -d --name worker-service worker-service:latest
+
+# Run with environment variables
+docker run -d --name worker-service -e ENV_VAR=value worker-service:latest
+
+# Run with port mapping (if exposed)
+docker run -d --name worker-service -p 8000:8000 worker-service:latest
+
+# Run with volume mount
+docker run -d --name worker-service -v $(pwd)/data:/app/data worker-service:latest
+
+# Run in interactive mode
+docker run -it --name worker-service worker-service:latest
+
+# Execute commands in running container
+docker exec -it worker-service bash
+
+# Execute as root user
+docker exec -it -u root worker-service bash
+
+# Execute a Python command
+docker exec -it worker-service python -c "print('Hello')"
+
+# View container logs
+docker logs worker-service
+
+# Follow logs in real-time
+docker logs -f worker-service
+
+# View last N lines of logs
+docker logs --tail 100 worker-service
+
+# View logs with timestamps
+docker logs -t worker-service
+
+# Stop the container
+docker stop worker-service
+
+# Start the container
+docker start worker-service
+
+# Restart the container
+docker restart worker-service
+
+# Remove the container
+docker rm worker-service
+
+# Remove the container forcefully
+docker rm -f worker-service
+
+# List running containers
+docker ps
+
+# List all containers
+docker ps -a
+
+# Inspect container details
+docker inspect worker-service
+
+# View container stats
+docker stats worker-service
+
+# Copy files from container to host
+docker cp worker-service:/app/file.txt ./file.txt
+
+# Copy files from host to container
+docker cp ./file.txt worker-service:/app/file.txt
+
+# Remove the image
+docker rmi worker-service:latest
+
+# Prune unused images
+docker image prune
+
+# View image layers and size
+docker history worker-service:latest

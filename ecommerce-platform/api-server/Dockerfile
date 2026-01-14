@@ -22,6 +22,7 @@ RUN npm ci --omit=dev
 
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/src/schema ./src/schema
-
+# Security: run as non-root user
+USER node
 EXPOSE 3000
 CMD ["node", "dist/index.js"]
